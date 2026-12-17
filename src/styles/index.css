@@ -359,3 +359,32 @@ body:has(.video-panel:not([hidden])) {
     .section-tabs button { padding-inline: .3rem; }
     .recap-detail { white-space: normal; overflow-wrap: anywhere; }
 }
+
+.home-ranking li {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    break-inside: avoid;
+    font-variant-numeric: tabular-nums;
+}
+
+.home-ranking .rank-number {
+    min-width: 2ch;
+    text-align: right;
+    font-weight: 600;
+    color: var(--accent-text);
+}
+
+.home-ranking .btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+}
+
+@media (min-width: 768px) {
+    .home-ranking {
+        column-count: 2;
+        column-gap: 2rem;
+    }
+}

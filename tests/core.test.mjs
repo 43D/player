@@ -3,7 +3,7 @@ import test from "node:test";
 import { coverUrl, importPlan, parseBackup } from "../src/services/database/backup.ts";
 import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
-import { countPlays, formatTime, localDay, recapRange, recapRows, sortRecap } from "../src/services/recap.ts";
+import { countPlays, formatTime, localDay, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
 import { readConfig } from "../src/services/settings.ts";
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
@@ -215,4 +215,18 @@ test("recap allows missing durations and breaks ties by song name", () => {
     assert.equal(rows[0].seconds, 0);
     assert.equal(formatTime(3660), "1h 1m");
     assert.deepEqual(sortRecap([], "Duration"), []);
+});
+
+test("the homepage shows at most ten available tracks in annual play order", () => {
+    const songs = Array.from({ length: 12 }, (_, index) =>
+        ({ annSongId: index + 1, songName: "Song " + (index + 1) }));
+    const events = songs.flatMap(song => Array.from({ length: song.annSongId }, () =>
+        ({ id_rel: song.annSongId, date: "2026-03-01T01:00:00.000Z" })));
+    const rows = recapRows(songs, countPlays(events));
+    const ids = list => topTen(list).map(row => row.song.annSongId);
+    assert.deepEqual(ids(rows), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
+    assert.deepEqual(ids(rows.slice(0, 2)), [2, 1]);
+    assert.deepEqual(ids([]), []);
+    assert.equal(rows.length, 12);
+    assert.equal(rows[0].song.annSongId, 1);
 });

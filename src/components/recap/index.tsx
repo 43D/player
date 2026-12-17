@@ -1,26 +1,12 @@
 import { useState } from "react";
-import { db, library } from "../../services/database/useDexieDB";
-import { countPlays, formatTime, localDay, periods, recapRange, recapRows, sortRecap, type Period } from "../../services/recap";
+import { formatTime, localDay, periods, recapRange, sortRecap, type Period } from "../../services/recap";
 import { usePageFilter } from "../../services/preferences";
 import { filters } from "../../services/settings";
-import { useResource } from "../../services/resources";
+import { useRecap } from "../../services/useRecap";
 import PageHeader from "../PageHeader";
 import RequestStatus from "../RequestStatus";
 import SongCardList from "../card/SongCardList";
 import CreatePlaylistButton from "../playlist/CreatePlaylistButton";
-
-async function loadRecap(start: string, until: string) {
-    const events = await db.listened.where("date").between(start, until, true, false).toArray();
-    const totals = countPlays(events);
-    const songs = await library.getSongsByIds([...totals.keys()]);
-    const rows = recapRows(songs, totals);
-    return {
-        rows,
-        plays: events.length,
-        missing: totals.size - rows.length,
-        seconds: rows.reduce((total, row) => total + row.seconds, 0),
-    };
-}
 
 export default function RecapIndex() {
     const [today] = useState(() => new Date());
@@ -32,10 +18,7 @@ export default function RecapIndex() {
     const [reverseOrder, setReverseOrder] = useState<typeof order>();
     const reversed = reverseOrder === order;
     const range = recapRange(period, Number(year), from, to);
-    const start = range?.start;
-    const until = range?.until;
-    const query = useResource(start && until ? start + "/" + until : null,
-        () => loadRecap(start!, until!), true);
+    const query = useRecap(range);
     const summary = query.data;
     const rows = sortRecap(summary?.rows ?? [], order, reversed);
     const songs = rows.map(row => row.song);

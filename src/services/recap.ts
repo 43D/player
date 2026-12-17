@@ -19,7 +19,7 @@ function parseDay(value: string) {
 }
 
 // User input is inclusive in local calendar days. IndexedDB stores UTC timestamps.
-export function recapRange(period: Period, year: number, from: string, to: string) {
+export function recapRange(period: Period, year: number, from = "", to = "") {
     let start: Date, until: Date, label: string;
     if (period === "Custom") {
         const first = parseDay(from);
@@ -79,6 +79,10 @@ export function sortRecap(rows: Row[], order: Filters["recap"], reversed = false
         }
         return (reversed ? -primary : primary) || name || a.song.annSongId - b.song.annSongId;
     });
+}
+
+export function topTen(rows: Row[]) {
+    return sortRecap(rows, "Most played").slice(0, 10);
 }
 
 export function formatTime(seconds: number) {

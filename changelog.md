@@ -8,6 +8,7 @@
 * Fix search URLs, artist role filters, anime profiles without songs and shareable season URLs.
 * Replace local season files with API requests. Retire local catalog pages and temporary promotions.
 * Migrate legacy preferences and add light, dark and system themes, optional Discovery and playlists on Home.
+* Show the current year's ten most played songs on Home and link to the full Recap.
 * Add yearly, seasonal and custom Recaps with local play counts, estimated time and sortable songs.
 * Create playlists directly from a Recap, the queue or a song. Use Bootstrap for playlist dialogs.
 * Add six accent colors and per-page filter defaults. Distinguish tabs, filters and actions.

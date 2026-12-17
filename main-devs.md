@@ -90,6 +90,7 @@ As [rotas atuais](./src/route/RoutesApp.tsx) mantêm os perfis individuais. A ta
 
 ### 2.2. Home
 
+- [x] O [Top 10 anual](./src/components/home/FeedRecap.tsx) mostra as dez músicas disponíveis mais ouvidas no ano atual, com posição, artista, anime e número de reproduções. A lista se atualiza a cada escuta e permanece visível com o Discovery desativado. **Open Recap** abre o resumo completo do ano.
 - [x] A [Home](./src/components/index.tsx) mostra até nove [playlists](./src/components/home/FeedPlaylist.tsx), um atalho para a lista completa e uma orientação para quem ainda não criou nenhuma.
 - [x] O [Discovery](./src/components/home/FeedDiscovery.tsx) busca 50 músicas e exibe sete inicialmente. Ao desativá-lo, a Home mantém as playlists e deixa de fazer essa consulta.
 
@@ -163,12 +164,12 @@ A lista aceita ordenação por quantidade, anime, nome da música, tempo acumula
 
 ## 3. Situação dos sete itens do README original
 
-Dos sete itens do [README da main](https://github.com/43D/player/blob/b27a770/README.md), seis estão implementados. O novo Recap exibe a lista completa do período escolhido.
+Os sete itens do [README da main](https://github.com/43D/player/blob/b27a770/README.md) estão concluídos.
 
 | Item | Situação | Comportamento atual |
 |---|---|---|
 | Tema claro | Implementado | Temas claro, escuro e do sistema. O último acompanha as mudanças do dispositivo. |
-| Paginação das mais ouvidas | Pendente | Avaliar a necessidade de paginação em históricos extensos. |
+| Paginação das mais ouvidas | Concluída | A Home mostra o Top 10 anual e dá acesso à lista completa do período no Recap. |
 | Desativar Discovery | Implementado | A alteração tem efeito imediato e evita a consulta das 50 músicas ao voltar para a Home. |
 | Teclado e navegação | Implementado | Atalhos de reprodução, navegação, avanço e retorno de 5 segundos, vídeo e tela cheia. |
 | Copiar o link da mídia | Implementado | **Get link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade vale para a próxima faixa. |
@@ -206,7 +207,7 @@ Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/ani
 
 ## Testes de regressão
 
-Os [17 testes automatizados](./tests/core.test.mjs) cobrem preferências, filtros, seleção de mídia, relógio, fila, backups, períodos e ordenação do Recap. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
+Os [18 testes automatizados](./tests/core.test.mjs) cobrem preferências, filtros, seleção de mídia, relógio, fila, backups, períodos, ordenação do Recap e Top 10 da Home. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
 
 | Cenário | Problema inicial | Resultado após a correção |
 |---|---|---|

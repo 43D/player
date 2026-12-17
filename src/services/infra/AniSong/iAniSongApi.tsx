@@ -1,21 +1,9 @@
 export type SeasonType = "Winter" | "Spring" | "Summer" | "Fall";
 
-type Composer = {
+export type Person = {
     id: number;
     names: string[];
-    members: Composer[];
-};
-
-type Artist = {
-    id: number;
-    names: string[];
-    members: Composer[];
-};
-
-type Arranger = {
-    id: number;
-    names: string[];
-    members: Composer[];
+    members: Person[];
 };
 
 export type LinkesTypes = {
@@ -28,27 +16,27 @@ export type LinkesTypes = {
 export type JsonSong = {
     annId: number;
     annSongId: number;
-    amqSongId: number;
+    amqSongId?: number;
     animeENName: string;
     animeJPName: string;
     animeVintage: string;
-    animeCategory: string;
+    animeCategory?: string;
     animeType: string;
     songType: string;
     songName: string;
     songArtist: string;
-    songArranger: string;
-    songCategory: string;
-    songComposer: string;
-    songDifficulty: number;
-    isRebroadcast: boolean;
+    songArranger?: string;
+    songCategory?: string;
+    songComposer?: string;
+    songDifficulty?: number;
+    isRebroadcast?: boolean;
     songLength: number;
-    HQ: string;
-    MQ: string;
-    audio: string;
-    artists: Artist[];
-    composers: Composer[];
-    arrangers: Arranger[];
+    HQ: string | null;
+    MQ: string | null;
+    audio: string | null;
+    artists: Person[];
+    composers: Person[];
+    arrangers: Person[];
     linked_ids: LinkesTypes;
 };
 

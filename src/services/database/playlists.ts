@@ -1,0 +1,52 @@
+import { db, library } from "./useDexieDB";
+import { coverUrl, importPlan, titleKey, type Backup, type ImportMode } from "./backup";
+import type { PlaylistType } from "./DexieDB";
+
+export function savePlaylist(name: string, cover: string, id?: number) {
+    return db.transaction("rw", db.playlists, async () => {
+        const title = name.trim();
+        if (!title) throw new Error("Enter a playlist name.");
+        const thumbnail = coverUrl(cover);
+        const collision = await db.playlists.filter(p => p.id !== id && titleKey(p.title) === titleKey(title)).first();
+        if (collision) throw new Error("A playlist with this name already exists.");
+        if (id) {
+            if (!await db.playlists.update(id, { title, thumbnail })) throw new Error("Playlist not found.");
+            return id;
+        }
+        return library.createPlaylist(title, thumbnail, []);
+    });
+}
+
+export async function deletePlaylist(playlist: PlaylistType) {
+    if (!playlist.id || !window.confirm(`Delete “${playlist.title}”? This cannot be undone.`)) return false;
+    const id = playlist.id;
+    await db.transaction("rw", db.playlists, db.listenedPlaylist, async () => {
+        await db.playlists.delete(id);
+        await db.listenedPlaylist.where("id_rel").equals(id).delete();
+    });
+    return true;
+}
+
+export async function exportPlaylist(id: number) {
+    const playlist = await db.playlists.get(id);
+    if (!playlist) throw new Error("Playlist not found.");
+    const songs = await library.getSongsByIds(playlist.songsCollections);
+    if (songs.length !== playlist.songsCollections.length) throw new Error("Some songs are missing. Backup was cancelled.");
+    const link = document.createElement("a");
+    const blob = new Blob([JSON.stringify({ playlist, songs })], { type: "application/json" });
+    link.href = URL.createObjectURL(blob);
+    link.download = playlist.title.replace(/[\\/:*?"<>|]/g, "_") + ".playlist.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+export function importPlaylist(backup: Backup, mode: ImportMode, targetId?: number) {
+    return db.transaction("rw", db.playlists, db.songs, async () => {
+        const playlist = importPlan(backup.playlist, await db.playlists.toArray(), mode, targetId);
+        // Keep richer local metadata when importing a legacy file.
+        const local = await db.songs.bulkGet(backup.playlist.songsCollections);
+        const missing = backup.songs.filter((_, index) => !local[index]);
+        if (missing.length) await db.songs.bulkAdd(missing);
+        return db.playlists.put(playlist);
+    });
+}

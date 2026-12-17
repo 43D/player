@@ -1,4 +1,4 @@
-import type { ASPDatabase, PlaylistType, QueueType, SongDateType, ThumbnailType } from "./DexieDB";
+import { ASPDatabase, type PlaylistType, type QueueType, type SongDateType, type ThumbnailType } from "./DexieDB";
 import type { JsonSong } from "../infra/AniSong/iAniSongApi";
 
 export type PlaylistTypeWithListenedCount = PlaylistType & { listenedCount: number };
@@ -29,14 +29,14 @@ export declare interface iDexieDB {
     getQueue: () => Promise<QueueType | undefined>;
 }
 
-const useDexieDB = (db: ASPDatabase): iDexieDB => {
+const createRepository = (db: ASPDatabase): iDexieDB => {
     const getSong = (annSongId: number) => db.songs.get(annSongId);
 
     const getSongByAnnId = (annId: number) => db.songs.where("annId").equals(annId).toArray();
 
     const getSongsByAnnIds = (annIds: number[]) => db.songs.where("annId").anyOf(annIds).toArray();
 
-    const getSongsByIds = (annSongIds: number[]) => db.songs.where("annSongId").anyOf(annSongIds).toArray();
+    const getSongsByIds = (annSongIds: number[]) => db.songs.bulkGet(annSongIds).then(rows => rows.filter((row): row is JsonSong => !!row));
 
     const putSong = (song: JsonSong) => db.songs.put(song);
 
@@ -78,7 +78,7 @@ const useDexieDB = (db: ASPDatabase): iDexieDB => {
     const updateListenedPlaylist = (playlistId: number) => db.listenedPlaylist.put({ id_rel: playlistId, date: new Date().toISOString() });
 
     const getListenedPlaylistCounts = async () => {
-        const rows = await db.listened.toArray();
+        const rows = await db.listenedPlaylist.toArray();
         return groupCountsBySong(rows);
     };
 
@@ -86,7 +86,7 @@ const useDexieDB = (db: ASPDatabase): iDexieDB => {
         startDate: Date,
         endDate: Date
     ) => {
-        const rows = await db.listened
+        const rows = await db.listenedPlaylist
             .where("date")
             .between(
                 startDate.toISOString(),
@@ -109,7 +109,6 @@ const useDexieDB = (db: ASPDatabase): iDexieDB => {
 
     const getPlaylist = (id: number) => Promise.all([db.playlists.get(id), db.listenedPlaylist.where("id_rel").equals(id).toArray()])
         .then(([playlist, listened]) => {
-            console.log("getPlaylist", playlist, listened);
             if (!playlist) return undefined;
             return { ...playlist, listenedCount: listened.length || 0 };
         });
@@ -122,27 +121,26 @@ const useDexieDB = (db: ASPDatabase): iDexieDB => {
             })
         );
 
-    const addSongToPlaylist = async (playlistId: number, songId: number) => {
-        const playlist = await db.playlists.get(playlistId);
-        if (playlist && !playlist.songsCollections.includes(songId)) {
+    const addSongToPlaylist = (playlistId: number, songId: number) =>
+        db.transaction("rw", db.playlists, async () => {
+            const playlist = await db.playlists.get(playlistId);
+            if (!playlist) throw new Error("Playlist not found.");
+            if (playlist.songsCollections.includes(songId)) throw new Error("Song already in this playlist.");
             playlist.songsCollections.push(songId);
             await db.playlists.put(playlist);
-        }
-    };
+        });
 
     const removeSongFromPlaylist = async (playlistId: number, songId: number) => {
-        const playlist = await db.playlists.get(playlistId);
-        if (playlist) {
+        await db.playlists.where("id").equals(playlistId).modify(playlist => {
             playlist.songsCollections = playlist.songsCollections.filter(id => id !== songId);
-            await db.playlists.put(playlist);
-        }
+        });
     };
 
     const saveQueue = (songsCollections: number[]) => db.queue.put({ id: 1, songsCollections });
 
     const getQueue = () => db.queue.get(1);
 
-    db.open().then(() => window.dispatchEvent(new CustomEvent("dexieDBReady")));
+
 
     return {
         getSong,
@@ -171,4 +169,5 @@ const useDexieDB = (db: ASPDatabase): iDexieDB => {
     };
 };
 
-export default useDexieDB;
+export const db = new ASPDatabase();
+export const library = createRepository(db);

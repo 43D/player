@@ -1,43 +1,26 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import Modal from "bootstrap/js/dist/modal";
+import { useMatch, useNavigate } from "react-router-dom";
 
-const SearchModal = () => {
+export function SearchForm({ mobile = false }: { mobile?: boolean }) {
     const navigate = useNavigate();
-    const [inputValue, setInputValue] = useState<string>('');
-
-    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+    const value = useMatch("/search/:parse")?.params.parse ?? "";
+    return <form className={mobile ? "d-flex gap-2" : "d-none d-md-flex"} role="search" onSubmit={event => {
         event.preventDefault();
-        searchPage(inputValue);
-    };
-
-    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => setInputValue(event.target.value);
-
-    const searchPage = (parse: string) => navigate("/search/" + parse);
-
-    return (
-        <div className="modal fade" id="search-modal" tabIndex={-1} aria-labelledby="search-modal-label" aria-hidden="true">
-            <div className="modal-dialog modal-dialog-">
-                <div className="modal-content bg-dark text-light">
-                    <div className="modal-body">
-                        <form onSubmit={handleSubmit} className="d-flex gap-2">
-                            <input
-                                className="form-control bg-dark-subtle"
-                                type="search"
-                                placeholder="Search"
-                                aria-label="Search"
-                                value={inputValue}
-                                onChange={handleInputChange}
-                                autoFocus
-                            />
-                            <button type="submit" className="btn card-click btn-sm btn-outline-light btn-sm d-flex align-items-center gap-2" data-bs-dismiss="modal">
-                                <i className="bi bi-search" /> Search
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
+        const search = String(new FormData(event.currentTarget).get("term") || "").trim();
+        if (!search) return;
+        if (mobile) Modal.getInstance(document.getElementById("search-modal")!)?.hide();
+        navigate("/search/" + encodeURIComponent(search));
+    }}>
+        <input key={value} name="term" type="search" className="form-control form-control-sm" required
+            id={mobile ? "mobile-search" : "search-value"} defaultValue={value} placeholder="Search" aria-label="Search" />
+        {mobile && <button className="btn btn-sm btn-success">Search</button>}
+    </form>;
 }
 
-export default SearchModal;
+export default function SearchModal() {
+    return <div className="modal fade" id="search-modal" tabIndex={-1} aria-label="Search">
+        <div className="modal-dialog">
+            <div className="modal-content p-3"><SearchForm mobile /></div>
+        </div>
+    </div>;
+}

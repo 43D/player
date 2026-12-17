@@ -1,41 +1,17 @@
-import { useRef, useState } from "react";
-import type { JsonSong } from "../../services/infra/AniSong/iAniSongApi";
-import SongCardList from "../card/SongCardList";
-import type { iMediaDispatchEvent } from "../../services/events/MediaDispatchEvent";
+import { Link } from "react-router-dom";
+import { library } from "../../services/database/useDexieDB";
+import { useResource } from "../../services/resources";
+import PlaylistCards from "../playlist/PlaylistCards";
+import RequestStatus from "../RequestStatus";
 
-type Props = {
-    songs: JsonSong[];
-    mediaDispatchEvent: iMediaDispatchEvent;
-};
-
-const FeedPlaylist = ({ songs, mediaDispatchEvent }: Props) => {
-    const feedDiscovery = useRef<HTMLDivElement>(null);
-    const [nameBtn, setNameBtn] = useState<string>("Show more...");
-
-    const showMoreFeed = () => {
-        setNameBtn("Show more...");
-        if (feedDiscovery.current) {
-            const style = (feedDiscovery.current.style.maxHeight == 'none') ? "245px" : "none";
-            feedDiscovery.current.style.maxHeight = style;
-            if (style == "none")
-                setNameBtn("Show less...");
-        }
-    };
-
-    return (
-        <div className="col-12 feed-component" ref={feedDiscovery} style={{ minHeight: "320px"}}>
-            <div className="d-flex justify-content-between align-items-end mb-2 mt-2">
-                <h4 className="mb-0">Discovery</h4>
-                <button className="btn btn-sm btn-outline-success" onClick={showMoreFeed}>{nameBtn}</button>
-            </div>
-            {songs.length === 0 &&
-                <div>
-                    <p>Buscando algo...</p>
-                </div>
-            }
-            {songs.length > 0 && <SongCardList songList={songs} mediaDispatchEvent={mediaDispatchEvent} />}
-        </div>
-    )
+export default function FeedPlaylist() {
+    const query = useResource("playlists", library.getAllPlaylists, true);
+    return <section>
+        <header className="d-flex align-items-center justify-content-between mb-3">
+            <h2 className="h4 m-0">My Playlists</h2>
+            <Link className="btn btn-sm btn-outline-secondary" to="/playlist">Open Playlists</Link>
+        </header>
+        <RequestStatus query={query} />
+        {query.data && <PlaylistCards playlists={query.data.slice(-9).reverse()} compact />}
+    </section>;
 }
-
-export default FeedPlaylist

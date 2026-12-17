@@ -1,106 +1,30 @@
-const KeysModal = () => (
-    <div className="modal fade" id="keyboardModal" tabIndex={-1} aria-labelledby="Keyboard-shortcut" aria-hidden="true">
+const shortcuts = [
+    ["Space", "Play or pause"], ["M", "Mute or restore sound"],
+    ["↑ / ↓", "Adjust volume by 5%"], ["← / →", "Seek by 5 seconds"],
+    [", / <", "Previous track"], [". / >", "Next track"],
+    ["V", "Show or hide video"], ["P", "Picture in picture"], ["F", "Full screen"],
+    ["Q", "Show or hide queue"], ["L", "Loop queue"], ["S", "Shuffle queue"],
+    ["Z", "Copy active media link"], ["X", "Open anime"], ["C", "Open main artist"],
+    ["E", "Audio only"], ["R", "480p video"], ["T", "720p video"],
+];
+
+export default function KeysModal() {
+    return <div className="modal fade" id="keyboardModal" tabIndex={-1} aria-labelledby="keyboard-title">
         <div className="modal-dialog modal-lg modal-dialog-scrollable">
             <div className="modal-content">
                 <div className="modal-header">
-                    <h1 className="modal-title fs-5">Keyboard Shortcut</h1>
-                    <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h2 className="modal-title fs-5" id="keyboard-title">Keyboard shortcuts</h2>
+                    <button className="btn-close" data-bs-dismiss="modal" aria-label="Close" />
                 </div>
-                <div className="modal-body row">
-                    <div className="col-12 col-lg-6">
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">M</button>
-                            <p className="mb-0 ms-2">Mute audio</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">↑</button>
-                            <p className="mb-0 ms-2">Increase volume by 5%</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">↓</button>
-                            <p className="mb-0 ms-2">Decrease volume by 5%</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">→</button>
-                            <p className="mb-0 ms-2">Skip 5 seconds [0%]</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">←</button>
-                            <p className="mb-0 ms-2">Back 5 seconds [0%]</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">V</button>
-                            <p className="mb-0 ms-2">Show video pop-up</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">P</button>
-                            <p className="mb-0 ms-2">Enable video PiP (if you selected 480p or 720p quality) [0%]</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">F</button>
-                            <p className="mb-0 ms-2">Show video in full screen (if you selected 480p or 720p quality)  [0%]</p>
-                        </div>
+                <div className="modal-body">
+                    <div className="row g-3">
+                        {shortcuts.map(([key, label]) => <div key={key} className="col-12 col-md-6">
+                            <kbd className="me-2">{key}</kbd>{label}
+                        </div>)}
                     </div>
-                    <div className="col-12 col-lg-6">
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">SPACE</button>
-                            <p className="mb-0 ms-2">Play/Pause song</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">&gt;</button>
-                            <p className="mb-0 ms-2">Next song in Queue</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">&lt;</button>
-                            <p className="mb-0 ms-2">Previous song in queue</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">L</button>
-                            <p className="mb-0 ms-2">Loop queue</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">S</button>
-                            <p className="mb-0 ms-2">Shuffle current queue</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">Q</button>
-                            <p className="mb-0 ms-2">Show current queue [50%]</p>
-                        </div>
-                    </div>
-
-                    <div className="col-12 col-lg-6 mt-2">
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">Z</button>
-                            <p className="mb-0 ms-2">Copy current media link</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">X</button>
-                            <p className="mb-0 ms-2">Open the current song's anime profile</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">C</button>
-                            <p className="mb-0 ms-2">Open the profile of the current song's main artist</p>
-                        </div>
-
-                    </div>
-                    <div className="col-12 col-lg-6 mt-2">
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">E</button>
-                            <p className="mb-0 ms-2">Set streaming quality to audio only (effects from next song onwards) [50%]</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">R</button>
-                            <p className="mb-0 ms-2">Set streaming quality to 480p video (effects from next song onwards) [50%]</p>
-                        </div>
-                        <div className="d-flex my-2 align-items-center">
-                            <button className="btn border disabled">T</button>
-                            <p className="mb-0 ms-2">Set streaming quality to 720p video (effects from next song onwards) [50%]</p>
-                        </div>
-                    </div>
+                    <p className="small text-body-secondary mt-3 mb-0">Quality changes apply to the next track. Shortcuts are paused while typing or using a dialog.</p>
                 </div>
             </div>
         </div>
-    </div>
-);
-
-export default KeysModal;
+    </div>;
+}

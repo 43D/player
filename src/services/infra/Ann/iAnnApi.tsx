@@ -34,5 +34,6 @@ export type AnimeAnnDataType = {
 }
 
 export declare interface iAnnApi {
+    getAnimeNames: (ids: number[]) => Promise<Map<string, string>>;
     getAnimeData: (idAnime: number) => Promise<AnimeAnnDataType>;
 };

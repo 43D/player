@@ -1,74 +1,38 @@
-import { useEffect, useState } from "react";
-import type { ApisProps } from "../../App";
+import { useState } from "react";
+import { savePlaylist } from "../../services/database/playlists";
+import type { PlaylistType } from "../../services/database/DexieDB";
+import Dialog from "./Dialog";
 
-type Props = {
-    apis: ApisProps;
-};
+type Props = { playlist?: PlaylistType; close: () => void };
 
-const PlaylistCreateModal = ({ apis }: Props) => {
-    const [inputValue, setInputValue] = useState<string>("");
-    const [finished, setFinished] = useState<boolean>(false);
+export default function PlaylistCreateModal({ playlist, close }: Props) {
+    const [title, setTitle] = useState(playlist?.title ?? "");
+    const [cover, setCover] = useState(playlist?.thumbnail ?? "");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
 
-    useEffect(() => {
-        window.addEventListener("createPlaylistReset", resetForm);
-
-        return () => {
-            window.removeEventListener("createPlaylistReset", resetForm);
-        };
-    }, []);
-
-    const resetForm = () => {
-        setInputValue("");
-        setFinished(false);
-    };
-
-    const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+    async function save(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        apis.dexieDB.createPlaylist(inputValue, "https://43d.github.io/player/logo.png", []).then(() => {
-            apis.mediaDispatchEvent.createPlaylistFinished();
-            setFinished(true);
-            setTimeout(() => {
-                document.getElementById("playlist-create-close")?.click();
-            }, 3000);
-        });
-    };
+        setBusy(true);
+        try {
+            await savePlaylist(title, cover, playlist?.id);
+            close();
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not save playlist.");
+            setBusy(false);
+        }
+    }
 
-    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => setInputValue(event.target.value);
-
-    return (<>
-        <div className="modal fade" id="playlist-create" tabIndex={-1} aria-labelledby="playlist-create-label" aria-hidden="true">
-            <div className="modal-dialog modal-lg">
-                <div className="modal-content ">
-                    <div className="modal-header">
-                        <h1 className="modal-title fs-5" id="playlist-create-label">Create Playlist</h1>
-                        <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close" id="playlist-create-close"></button>
-                    </div>
-                    <div className="modal-body">
-                        <form onSubmit={handleSubmit} className="d-flex gap-2">
-                            <input
-                                className="form-control bg-dark-subtle"
-                                type="text"
-                                placeholder="Type the name of the playlist"
-                                aria-label="Type the name of the playlist"
-                                value={inputValue}
-                                onChange={handleInputChange}
-                                autoFocus
-                                disabled={finished}
-                            />
-                            <button type="submit" className="btn card-click btn-outline-light btn-sm  d-flex align-items-center gap-2" disabled={finished}>
-                                <i className="bi bi-plus" /> Create
-                            </button>
-                        </form>
-                        <div>
-                            {finished && <div className="alert alert-success mt-2" role="alert">
-                                Playlist created successfully!
-                            </div>}
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </>);
+    return <Dialog title={playlist ? "Edit playlist" : "Create Playlist"} close={close}>
+        <form onSubmit={save} id="playlist-create">
+            <label className="w-100 mb-3">Name
+                <input className="form-control mt-1" required value={title} onChange={e => setTitle(e.target.value)} />
+            </label>
+            <label className="w-100 mb-3">Cover image URL (optional)
+                <input className="form-control mt-1" type="url" placeholder="https://" value={cover} onChange={e => setCover(e.target.value)} />
+            </label>
+            {error && <p role="alert" className="text-danger">{error}</p>}
+            <button className="btn btn-success" disabled={busy || !title.trim()}>{playlist ? "Save" : "Create"}</button>
+        </form>
+    </Dialog>;
 }
-
-export default PlaylistCreateModal;

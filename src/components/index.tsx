@@ -1,34 +1,11 @@
-import type { ApisProps } from "../App";
-import { useEffect, useState } from "react";
-import type { JsonSong } from "../services/infra/AniSong/iAniSongApi";
+import { useConfig } from "../services/preferences";
 import FeedDiscovery from "./home/FeedDiscovery";
+import FeedPlaylist from "./home/FeedPlaylist";
 
-type Props = {
-    apis: ApisProps;
-};
-
-const MainIndex = ({ apis }: Props) => {
-    const [dicoverySongs, setDiscoverySongs] = useState<JsonSong[]>([]);
-
-    useEffect(() => {
-        feedDiscovery();
-    }, []);
-
-    const feedDiscovery = () => apis.aniSongApi.fetchRandomAnime()
-        .then((result) => {
-            setDiscoverySongs(result);
-            apis.dexieDB.putSongs(result);
-        }).catch((error: any) => {
-            console.error(error);
-        });
-
-    return (<>
-        <div className="row">
-            {window.configs.disableDiscovery === false &&
-                <FeedDiscovery songs={dicoverySongs} mediaDispatchEvent={apis.mediaDispatchEvent} />
-            }
-        </div>
-    </>)
+export default function MainIndex() {
+    const { disableDiscovery } = useConfig();
+    return <div className="py-3">
+        {!disableDiscovery && <FeedDiscovery />}
+        <FeedPlaylist />
+    </div>;
 }
-
-export default MainIndex

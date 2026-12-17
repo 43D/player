@@ -1,58 +1,55 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import Player from "../components/player/Player";
-import TopBarTemplate from "./TopBarTemplate";
 import PlayerController from "../components/player/PlayerController";
 import QueueList from "../components/player/QueueList";
+import { useControls, type Panel } from "../components/player/controls";
 import ModalsIndex from "../components/modals";
-import type { ApisProps } from "../App";
+import { player } from "../services/player";
+import { notify } from "../services/feedback";
+import TopBarTemplate from "./TopBarTemplate";
 
-type Props = {
-    children: React.JSX.Element;
-    apis: ApisProps;
-}
-
-const MainTemplate = ({ children, apis }: Props) => {
-    const [showVideo, setShowVideo] = useState<boolean>(false);
-    const [showQueue, setShowQueue] = useState<boolean>(false);
-
-    const toggleShowVideo = () => {
-        setShowVideo(prevState => !prevState);
-        setShowQueue(false);
-    };
-
-    const toggleShowQueue = () => {
-        setShowQueue(prevState => !prevState);
-        setShowVideo(false);
-    };
-
-    const hiddenVideoModal = () => setShowVideo(false);
-
+function Notices() {
+    const [message, setMessage] = useState("");
     useEffect(() => {
-        window.addEventListener("showVideoModal", toggleShowVideo);
-        window.addEventListener("showQueueModal", toggleShowQueue);
-        window.addEventListener("hiddenVideoModal", hiddenVideoModal);
-
+        let timer: number;
+        const show = (event: Event) => {
+            setMessage((event as CustomEvent<string>).detail);
+            window.clearTimeout(timer);
+            timer = window.setTimeout(() => setMessage(""), 3000);
+        };
+        window.addEventListener("playerNotice", show);
         return () => {
-            window.removeEventListener("showVideoModal", toggleShowVideo);
-            window.removeEventListener("showQueueModal", toggleShowQueue);
-            window.removeEventListener("hiddenVideoModal", hiddenVideoModal);
+            window.removeEventListener("playerNotice", show);
+            window.clearTimeout(timer);
         };
     }, []);
-
-    return (<>
-        <TopBarTemplate />
-        <div className={`container-fluid ${(showVideo || showQueue) ? "d-none" : ""}`}>
-            {children}
-        </div>
-        <div className={`d-flex ${(showVideo) ? "" : "d-none"}`}>
-            <Player apis={apis} />
-        </div>
-        <div className={`d-flex ${(showQueue) ? "" : "d-none"}`}>
-            <QueueList />
-        </div>
-        <PlayerController mediaDispatchEvent={apis.mediaDispatchEvent} />
-        <ModalsIndex apis={apis} />
-    </>)
+    return <div role="status" className="player-notice">{message}</div>;
 }
 
-export default MainTemplate
+export default function MainTemplate({ children }: { children: ReactNode }) {
+    const { key } = useLocation();
+    const hasVideo = useSyncExternalStore(player.subscribe, () => !!player.snapshot().source?.video);
+    const [open, setOpen] = useState<{ route: string; panel: Panel }>({ route: key, panel: null });
+    if (open.route !== key || (open.panel === "video" && !hasVideo)) {
+        setOpen({ route: key, panel: null });
+    }
+    const panel = open.panel;
+    const toggle = useCallback((next: Panel) => {
+        if (next === "video" && !hasVideo) return notify("No video is playing.");
+        setOpen(previous => ({ route: key, panel: previous.panel === next ? null : next }));
+    }, [hasVideo, key]);
+
+    useControls(toggle);
+    useEffect(() => { window.scrollTo(0, 0); }, [key, panel]);
+
+    return <>
+        <TopBarTemplate />
+        <main className="container-fluid" hidden={!!panel}>{children}</main>
+        <Player visible={panel === "video"} />
+        {panel === "queue" && <QueueList close={() => toggle(null)} />}
+        <PlayerController panel={panel} toggle={toggle} />
+        <Notices />
+        <ModalsIndex />
+    </>;
+}

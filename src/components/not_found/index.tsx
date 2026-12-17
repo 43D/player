@@ -1,58 +1,21 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useResource } from "../../services/resources";
 
-const NotFoundIndex = () => {
-    const navigate = useNavigate();
-    const [backgroundImage, setBackgroundImage] = useState<string>('');
-    const [sourceImage, setSourceImage] = useState<string>('');
-    const [heightControl, setHeightControl] = useState<number>(0);
-
-    useEffect(() => {
-        window.addEventListener("bottomMenuHeightChanged", changeBottomMenuHeight);
-        fetch("https://43d.github.io/404/photos.json", {
-            method: 'GET',
-            redirect: 'follow'
-        })
-            .then(async response => randonly(await response.text()))
-            .catch(error => console.error('Error fetching photos:', error));
-
-        setHeightControl(window.configs.bottomMenuHeight || 0);
-        return () => {
-            window.removeEventListener("bottomMenuHeightChanged", changeBottomMenuHeight);
-        };
-    }, []);
-
-    useEffect(() => {
-        window.dispatchEvent(new CustomEvent("hiddenBottomVoid"));
-        return () => {
-            window.dispatchEvent(new CustomEvent("showBottomVoid"));
-        }
-    }, [heightControl]);
-
-    const changeBottomMenuHeight = (event: CustomEvent<number>) => setHeightControl(event.detail);
-
-    const randonly = (text: string) => {
-        const data = JSON.parse(text);
-        const count = Object.keys(data.photos).length;
-        const r = Math.floor(Math.random() * (count));
-        const res = Object.values(data.photos)[r] as string[];
-        const src = "http://pixiv.net/artworks/" + res[0];
-        const image = "https://43d.github.io/404/image/" + res[0] + "_p" + res[1] + ".jpg";
-        setSourceImage(src);
-        setBackgroundImage("url(" + image + ")");
-    };
-
-    return (
-        <div id="display-image" className="" style={{ height: `calc(100vh - ${heightControl}px - 38px )`, overflowY: "hidden", backgroundImage: backgroundImage, marginLeft: "-12px", marginRight: "-12px", backgroundSize: "cover", backgroundPosition: "center" }}>
-            <div id="alert-404" className="position-absolute top-50 start-50 translate-middle py-3 px-4 text-light rounded-3">
-                <h5 className="text-center mb-3">404 - Page Not Found</h5>
-                <div className="d-flex justify-content-center gap-2">
-                    <button className="btn btn-sm btn-outline-light" onClick={() => navigate('/')}>Back to Home</button>
-                    <button className="btn btn-sm btn-outline-light" onClick={() => window.open(sourceImage, '_blank')}> Image source </button>
-                </div>
-            </div>
-        </div>
-    )
+async function fetchPhoto() {
+    const response = await fetch("https://43d.github.io/404/photos.json");
+    const { photos } = await response.json() as { photos: Record<string, [string, string]> };
+    const list = Object.values(photos);
+    return list[Math.floor(Math.random() * list.length)];
 }
 
-export default NotFoundIndex
+export default function NotFoundIndex() {
+    const { data } = useResource("404", fetchPhoto);
+    const backgroundImage = data ? `url(https://43d.github.io/404/image/${data[0]}_p${data[1]}.jpg)` : undefined;
+    return <div id="display-image" className="d-grid" style={{ backgroundImage }}>
+        <section className="bg-dark text-light text-center rounded p-3">
+            <h1 className="h5">404 · Page Not Found</h1>
+            <Link className="btn btn-sm btn-outline-light" to="/">Back to Home</Link>
+            {data && <a className="btn btn-sm btn-outline-light ms-2" target="_blank" rel="noreferrer" href={"https://pixiv.net/artworks/" + data[0]}>Image source</a>}
+        </section>
+    </div>;
+}

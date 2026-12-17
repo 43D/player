@@ -26,10 +26,11 @@ export const AnnApi = (): iAnnApi => {
             return "";
         };
 
-        const releaseDateText = (animeInfomation.querySelector('anime > info[type="Vintage"]') as Element).textContent;
-        const nameAnime = ((animeInfomation.querySelector('anime') as Element).getAttribute("name")) as string;
-        let titles = Array.from(animeInfomation.querySelectorAll('info[type="Main title"], info[type="Alternative title"]')).map(el => el.textContent) as string[];
-        const year = (releaseDateText) ? releaseDateText.split("-")[0] : "1900";
+        if (!animeInfomation.querySelector("anime")) throw new Error("Anime information unavailable.");
+        const releaseDateText = getByString('anime > info[type="Vintage"]');
+        const nameAnime = getByAttributeString("anime", "name");
+        const titles = Array.from(animeInfomation.querySelectorAll('info[type="Main title"], info[type="Alternative title"]')).map(el => el.textContent || "");
+        const year = releaseDateText?.match(/\d{4}/)?.[0] || "";
         const pictureNodes = animeInfomation.querySelectorAll('anime > info[type="Picture"] > img');
         let maxResolution = 0;
         let image_cover = '';
@@ -90,29 +91,29 @@ export const AnnApi = (): iAnnApi => {
         return obj;
     };
 
-    const fetchApi = async (url: string, requestOptions: RequestInit) => {
-        const response = await fetch(url, requestOptions);
-        if (!response.ok)
-            throw new Error('Erro na solicitação');
+    async function request(ids: number[]) {
+        const params = new URLSearchParams();
+        for (const id of ids) params.append("anime", String(id));
+        const response = await fetch(getHost() + "?" + params);
+        if (!response.ok) throw new Error("Anime News Network is unavailable.");
+        return new DOMParser().parseFromString(await response.text(), "application/xml");
+    }
 
-        const resultText = await response.text();
-        const result = new DOMParser().parseFromString(resultText, 'application/xml');
-        return convertXmlToJson(result);
-    };
-
-    const getAnimeData = (idAnime: number) => {
-        const myHeaders = new Headers();
-        const requestOptions: RequestInit = {
-            method: "GET",
-            headers: myHeaders,
-            redirect: "follow"
-        };
-        return fetchApi(`${getHost()}?anime=${idAnime}`, requestOptions);
-    };
+    async function getAnimeNames(ids: number[]) {
+        const names = new Map<string, string>();
+        for (let start = 0; start < ids.length; start += 20) {
+            const result = await request(ids.slice(start, start + 20));
+            result.querySelectorAll("anime").forEach(anime => {
+                names.set(anime.getAttribute("id") || "", anime.getAttribute("name") || "");
+            });
+        }
+        return names;
+    }
 
     return {
-        getAnimeData
-    }
-}
+        getAnimeNames,
+        getAnimeData: async id => convertXmlToJson(await request([id])),
+    };
+};
 
 export default AnnApi;

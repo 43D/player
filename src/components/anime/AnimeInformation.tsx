@@ -1,129 +1,62 @@
-import { useNavigate } from "react-router-dom";
-import type { AnimeAnnDataType, AnimeAnnRelatedType } from "../../services/infra/Ann/iAnnApi";
-import type { LinkesTypes } from "../../services/infra/AniSong/iAniSongApi";
+import { Link } from "react-router-dom";
+import AnnApi from "../../services/infra/Ann/AnnApi";
+import type { AnimeAnnDataType } from "../../services/infra/Ann/iAnnApi";
 import type { JikanAnimeDataType } from "../../services/infra/Jikan/iJikanApi";
+import { useResource } from "../../services/resources";
+
+const annApi = AnnApi();
 
 type Props = {
-    annData?: AnimeAnnDataType;
-    annRelated?: AnimeAnnRelatedType;
-    linksIds: LinkesTypes;
-    jikanData?: JikanAnimeDataType;
-}
+    id: number;
+    ann?: AnimeAnnDataType;
+    anime?: JikanAnimeDataType["data"];
+    cover?: string;
+};
 
-const AnimeInformation = ({ annData, annRelated, linksIds, jikanData }: Props) => {
-    const navigate = useNavigate();
-
-    return (<>
-        <div className='d-flex gap-2 mb-2 flex-wrap'>
-            <div className='col-12 col-md-4 col-xl-3 d-flex mb-3'>
-                <img className='cover-anime mx-auto rounded' src={annData?.image_cover} alt="cover" />
-            </div>
-            <div className='col'>
-                {annRelated && <>
-                    {annRelated.prev.length > 0 && <>
-                        <h5 className="my-2">Related - Previous</h5>
-                        <div className="d-flex column-gap-2 flex-row flex-wrap">
-                            {annRelated.prev.map(anime => (
-                                <button key={"list-season" + anime.id} onClick={() => navigate("/anime/" + anime.id)} type="button" className="btn btn-sm btn-outline-light mb-2 card-click">
-                                    {`${anime.name} (${anime.type})`}
-                                </button>
-                            ))}
-                        </div>
-                    </>}
-                    {annRelated.next.length > 0 && <>
-                        <h5 className="my-2">Related - Next</h5>
-                        <div className="d-flex column-gap-2 flex-row flex-wrap">
-                            {annRelated.next.map(anime => (
-                                <button key={"list-season" + anime.id} onClick={() => navigate("/anime/" + anime.id)} type="button" className="btn btn-sm btn-outline-light mb-2 card-click">
-                                    {`${anime.name} (${anime.type})`}
-                                </button>
-                            ))}
-                        </div>
-                    </>}
-                </>}
-                <h5 className="my-2">Information</h5>
-                <ul className="list-group">
-                    <li className='list-group-item p-0'>
-                        <table className="table table-anime table-hover mb-0">
-                            <tbody>
-                                <tr>
-                                    <td className="py-1" colSpan={6}>{jikanData?.data.title} - ({jikanData?.data.type})</td>
-                                </tr>
-                                <tr>
-                                    <td className="py-1" colSpan={6}>{jikanData?.data.titleEnglish}</td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Episodies: </th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.episodes}</td>
-                                    <th className="py-1">Duration: </th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.duration}</td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Anime News Network:</th>
-                                    <td className="py-1" colSpan={3} ><a href={`https://www.animenewsnetwork.com/encyclopedia/anime.php?id=${annData?.id}`} target='_blank'>ID: {annData?.id}</a></td>
-                                    <th className="py-1">MyAnimeList:</th>
-                                    <td className="py-1" colSpan={3}>
-                                        {(linksIds.myanimelist === null) ?
-                                            <span>No link available</span> :
-                                            <a href={jikanData?.data.url} target='_blank'>ID: {linksIds.myanimelist}</a>
-                                        }
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Score (ANN): </th>
-                                    <td className="py-1" colSpan={3}>{annData?.score}</td>
-                                    <th className="py-1">Score (MAL): </th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.score}</td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Reviewer users (ANN): </th>
-                                    <td className="py-1" colSpan={3}>{annData?.scoreReviewer}</td>
-                                    <th className="py-1">Reviewer users (MAL): </th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.scoredBy}</td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Status:</th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.status}</td>
-                                    <th className="py-1">Vintage:</th>
-                                    <td className="py-1" colSpan={3}>{jikanData?.data.aired.string}</td>
-                                </tr>
-                                <tr>
-                                    <th className="py-1">Studios:</th>
-                                    <td className="py-1" colSpan={3}>
-                                        <ul>
-                                            {annData?.studios.map((item) => (
-                                                <li key={item}>
-                                                    <span>{item}</span>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </td>
-                                    <th className="py-1">Oficial Links:</th>
-                                    <td className="py-1" colSpan={3}>
-                                        <ul>
-                                            {annData?.links.map((item) => (
-                                                <li key={item.url}>
-                                                    <a href={item.url} target="_blank">{item.name}</a>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="py-1" colSpan={6}>
-                                        <span className='fw-bold'>Synopsis:</span>
-                                        <br />
-                                        {annData?.synopsis}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </li>
-
-                </ul>
-            </div>
+export default function AnimeInformation({ id, ann, anime, cover }: Props) {
+    const related = ann?.related;
+    const ids = related ? [...new Set([...related.prev, ...related.next].map(item => Number(item.id))
+        .filter(item => Number.isSafeInteger(item) && item > 0))] : [];
+    const names = useResource(ids.length ? ids.join(",") : null, () => annApi.getAnimeNames(ids));
+    const title = anime?.title || ann?.mainName || ann?.name;
+    const rows = [
+        ["Title", title], ["English title", anime?.titleEnglish], ["Type", anime?.type || ann?.type],
+        ["Episodes", anime?.episodes || ann?.episodes], ["Duration", anime?.duration],
+        ["Status", anime?.status], ["Vintage", anime?.aired?.string || ann?.vintage],
+        ["Studios", ann?.studios.join(", ")], ["Score (ANN)", ann?.score],
+        ["Reviewers (ANN)", ann?.scoreReviewer], ["Score (MAL)", anime?.score], ["Reviewers (MAL)", anime?.scoredBy],
+    ];
+    return <div className="row g-4 pb-4">
+        {cover && <div className="col-12 col-md-4 col-xl-3 text-center">
+            <img className="img-fluid rounded" src={cover} alt={title || "Cover"} />
+        </div>}
+        <div className="col">
+            {related && (["prev", "next"] as const).map(direction =>
+                related[direction].length > 0 && <section className="mb-3" key={direction}>
+                    <h2 className="h6">Related · {direction === "prev" ? "Previous" : "Next"}</h2>
+                    <div className="d-flex flex-wrap gap-2">
+                        {related[direction].filter(item => ids.includes(Number(item.id))).map(item =>
+                            <Link key={item.id + item.type} className="btn btn-sm btn-outline-secondary" to={"/anime/" + item.id}>
+                                {names.data?.get(item.id) || "Anime #" + item.id} ({item.type})
+                            </Link>)}
+                    </div>
+                </section>)}
+            <h2 className="h5">Information</h2>
+            <table className="table table-sm table-anime">
+                <tbody>
+                    {rows.map(([label, value]) => value !== undefined && value !== null && value !== "" &&
+                        <tr key={label}><th>{label}</th><td>{value}</td></tr>)}
+                    <tr><th>Anime News Network</th><td>
+                        <a href={"https://www.animenewsnetwork.com/encyclopedia/anime.php?id=" + id} target="_blank" rel="noreferrer">{id}</a>
+                    </td></tr>
+                    {anime?.url && <tr><th>MyAnimeList</th><td><a href={anime.url} target="_blank" rel="noreferrer">{anime.malId}</a></td></tr>}
+                    {!!ann?.links.length && <tr><th>Official links</th><td>
+                        {ann.links.filter(item => /^https?:\/\//i.test(item.url)).map(item =>
+                            <a className="me-2" key={item.url} href={item.url} target="_blank" rel="noreferrer">{item.name || item.url}</a>)}
+                    </td></tr>}
+                </tbody>
+            </table>
+            {ann?.synopsis && <><h2 className="h6">Synopsis</h2><p>{ann.synopsis}</p></>}
         </div>
-    </>);
+    </div>;
 }
-
-export default AnimeInformation;

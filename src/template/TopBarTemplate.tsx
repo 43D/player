@@ -1,11 +1,18 @@
 import { Link, NavLink } from "react-router-dom";
+import Modal from "bootstrap/js/dist/modal";
 import { SearchForm } from "../components/modals/SearchModal";
 
 export function MenuLinks({ mobile = false }: { mobile?: boolean }) {
     return <>
-        {[["/", "house-door", "Home"], ["/playlist", "music-note-list", "Playlist"], ["/season", "calendar", "Season"]].map(([url, icon, title]) =>
-            <NavLink key={url} className="nav-link px-2" to={url} data-bs-dismiss={mobile ? "modal" : undefined}>
-                <i className={"bi bi-" + icon + " me-1"} />{title}
+        {[
+            ["/", "house-door", "Home"],
+            ["/playlist", "music-note-list", "Playlist"],
+            ["/season", "calendar", "Season"],
+            ["/about", "info-circle", "About"],
+        ].map(([url, icon, title]) =>
+            <NavLink key={url} className="nav-link px-2" to={url}
+                onClick={mobile ? () => Modal.getInstance(document.getElementById("lateral-modal")!)?.hide() : undefined}>
+                <i aria-hidden="true" className={"bi bi-" + icon + " me-1"} />{title}
             </NavLink>)}
     </>;
 }

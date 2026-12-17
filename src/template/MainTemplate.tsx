@@ -29,7 +29,10 @@ function Notices() {
 
 export default function MainTemplate({ children }: { children: ReactNode }) {
     const { key } = useLocation();
-    const hasVideo = useSyncExternalStore(player.subscribe, () => !!player.snapshot().source?.video);
+    const hasVideo = useSyncExternalStore(player.subscribe, () => {
+        const { loading, source } = player.snapshot();
+        return source ? source.video : loading;
+    });
     const [open, setOpen] = useState<{ route: string; panel: Panel }>({ route: key, panel: null });
     if (open.route !== key || (open.panel === "video" && !hasVideo)) {
         setOpen({ route: key, panel: null });

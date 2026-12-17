@@ -1,5 +1,7 @@
 import type { AnimeAnnDataType, iAnnApi } from "./iAnnApi";
 
+const pending = new Map<number, Promise<AnimeAnnDataType>>();
+
 export const AnnApi = (): iAnnApi => {
     const getHost = () => {
         if (window.location.hostname.includes("discordsays.com"))
@@ -91,28 +93,36 @@ export const AnnApi = (): iAnnApi => {
         return obj;
     };
 
-    async function request(ids: number[]) {
+    async function request(ids: number[], field: "anime" | "title") {
         const params = new URLSearchParams();
-        for (const id of ids) params.append("anime", String(id));
-        const response = await fetch(getHost() + "?" + params);
+        for (const id of ids) params.append(field, String(id));
+        const response = await fetch(getHost() + "?" + params, { signal: AbortSignal.timeout(20000) });
         if (!response.ok) throw new Error("Anime News Network is unavailable.");
         return new DOMParser().parseFromString(await response.text(), "application/xml");
     }
 
-    async function getAnimeNames(ids: number[]) {
-        const names = new Map<string, string>();
+    async function getRelatedTitles(ids: number[]) {
+        const names = new Map<string, { name: string; manga: boolean }>();
         for (let start = 0; start < ids.length; start += 20) {
-            const result = await request(ids.slice(start, start + 20));
-            result.querySelectorAll("anime").forEach(anime => {
-                names.set(anime.getAttribute("id") || "", anime.getAttribute("name") || "");
+            const result = await request(ids.slice(start, start + 20), "title");
+            result.querySelectorAll("ann > anime, ann > manga").forEach(entry => {
+                const id = entry.getAttribute("id");
+                const name = entry.getAttribute("name");
+                if (id && name) names.set(id, { name, manga: entry.localName === "manga" });
             });
         }
         return names;
     }
 
     return {
-        getAnimeNames,
-        getAnimeData: async id => convertXmlToJson(await request([id])),
+        getRelatedTitles,
+        getAnimeData(id) {
+            const cached = pending.get(id);
+            if (cached) return cached;
+            const result = request([id], "anime").then(convertXmlToJson).finally(() => pending.delete(id));
+            pending.set(id, result);
+            return result;
+        },
     };
 };
 

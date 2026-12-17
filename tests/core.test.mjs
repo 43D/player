@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { coverUrl, importPlan, parseBackup } from "../src/services/database/backup.ts";
+import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
+import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
+import { readConfig } from "../src/services/settings.ts";
+
+test("migrate the three legacy servers and qualities, preserving zero volume", () => {
+    for (const [server, streaming, host, quality] of [
+        ["NA1", 0, "ANW", "AQ"], ["NA2", "480", "ANE", "MQ"], ["EU1", 720, "EU1", "HQ"],
+    ]) {
+        const config = readConfig(null, JSON.stringify({ server, streaming, volume: 0, theme: "light", loop: true }));
+        assert.equal(config.server, host);
+        assert.equal(config.stremingQuality, quality);
+        assert.equal(config.volume, 0);
+        assert.equal(config.theme, "light");
+        assert.equal(config.loop, true);
+    }
+});
+
+test("current preferences override legacy values and damaged JSON falls back safely", () => {
+    const old = JSON.stringify({ volume: 0.32, theme: "light", loop: true, server: "NA1" });
+    const current = { volume: 0, theme: "system", loop: false, server: "EU1", autoplay: true };
+    const config = readConfig(JSON.stringify(current), old);
+    for (const [key, value] of Object.entries(current)) assert.equal(config[key], value);
+    assert.equal(readConfig("{", old).volume, 32);
+    assert.deepEqual(readConfig("[]", "bad JSON"), readConfig(null, null));
+    assert.equal(readConfig('{"volume":200}', null).volume, 100);
+});
+
+test("missing 480p tries 720p on each server before audio, ignoring the original host", () => {
+    const sources = mediaSources({ audio: "old/path/a.mp3", MQ: null, HQ: "https://old.test/v.webm?t=3" }, "MQ", "EU1", "localhost");
+    assert.deepEqual(sources.map(s => s.quality), ["HQ", "HQ", "HQ", "AQ", "AQ", "AQ"]);
+    assert.deepEqual(sources.slice(0, 3).map(s => s.server), ["EU1", "ANE", "ANW"]);
+    assert.equal(sources[0].url, "https://eudist.animemusicquiz.com/v.webm");
+    assert.equal(sources[0].video, true);
+    assert.equal(sources[3].video, false);
+});
+
+test("reject unavailable media and deduplicate identical URLs on Discord", () => {
+    for (const value of [null, undefined, 1, "", "null", "/undefined", "invalid_asp", "file.js"]) {
+        assert.equal(fileName(value), undefined);
+    }
+    const sources = mediaSources({ audio: null, MQ: "v.webm", HQ: "v.webm" }, "AQ", "ANW", "asp.discordsays.com");
+    assert.deepEqual(sources.map(s => s.url), ["american", "american2", "europe"].map(host =>
+        "https://asp.discordsays.com/" + host + "/v.webm"));
+    assert.deepEqual(mediaSources({ audio: null, MQ: null, HQ: null }, "HQ", "ANE", "localhost"), []);
+});
+
+test("the playback clock handles missing durations, fractions and negative time", () => {
+    for (const seconds of [0, NaN, Infinity, -3]) assert.equal(secondToTimer(seconds), "00:00");
+    assert.equal(secondToTimer(65.9), "01:05");
+});
+
+test("restoring and playing next retain order and remove duplicates", () => {
+    const queue = new UniqueNumberList();
+    queue.restore([26, 25, 27, 26, 0, -1, NaN], 25);
+    assert.deepEqual(queue.list, [26, 25, 27]);
+    const saved = queue.list;
+    queue.add(26, true);
+    queue.add(25, true);
+    queue.add(27);
+    queue.add(-2);
+    assert.deepEqual(queue.list, [25, 26, 27]);
+    assert.deepEqual(saved, [26, 25, 27]);
+    assert.equal(queue.current, 25);
+});
+
+test("queue boundaries respect loop, removal and clearing", () => {
+    const queue = new UniqueNumberList();
+    queue.restore([26, 25, 27], 90);
+    assert.equal(queue.step(-1, false), false);
+    assert.equal(queue.current, 26);
+    assert.equal(queue.step(-1, true), true);
+    assert.equal(queue.current, 27);
+    assert.equal(queue.step(1, false), false);
+    queue.remove(27);
+    assert.equal(queue.current, 25);
+    queue.remove(25);
+    assert.equal(queue.step(1, true), true);
+    assert.equal(queue.current, 26);
+    queue.remove(26);
+    assert.equal(queue.current, undefined);
+    queue.add(10);
+    queue.restore([]);
+    assert.equal(queue.step(1, true), false);
+    assert.equal(queue.current, undefined);
+});
+
+test("shuffle retains the current track, including the first two positions", () => {
+    const queue = new UniqueNumberList();
+    for (const id of [1, 2, 3]) {
+        queue.restore([1, 2, 3], id);
+        const saved = queue.list;
+        queue.shuffle();
+        assert.equal(queue.current, id);
+        assert.deepEqual(queue.list.toSorted(), [1, 2, 3]);
+        assert.deepEqual(saved, [1, 2, 3]);
+    }
+});
+
+const track = { annId: 13, annSongId: 25, songName: "Tank!", audio: "https://old.test/music/track.mp3" };
+const playlist = { title: "Mix", songsCollections: [26, 25, 26], id: 99 };
+const tracks = [track, { ...track, annSongId: 26 }];
+
+test("legacy backups may omit a cover, duration and external IDs", () => {
+    const data = parseBackup("\uFEFF" + JSON.stringify({ playlist, songs: tracks }));
+    assert.deepEqual(data.playlist, { title: "Mix", songsCollections: [26, 25], thumbnail: "" });
+    assert.deepEqual(data.songs.map(song => song.annSongId), [26, 25]);
+    assert.equal(data.songs[0].audio, "track.mp3");
+    assert.equal(data.songs[0].linked_ids.myanimelist, null);
+    assert.equal(data.songs[0].songLength, 0);
+});
+
+test("new backups retain optional credits, member names and metadata", () => {
+    const details = {
+        amqSongId: 1, songDifficulty: 0, isRebroadcast: false, songComposer: "Yoko Kanno",
+        songArranger: "Arranger", animeCategory: "TV", songCategory: "Standard",
+        artists: [{ id: 2, names: ["Group"], members: [{ id: 3, names: ["Member"], members: [] }] }],
+    };
+    const data = parseBackup(JSON.stringify({ playlist: { title: "Mix" }, songs: [{ ...track, ...details }] }));
+    for (const [key, value] of Object.entries(details)) assert.deepEqual(data.songs[0][key], value);
+});
+
+test("malformed or incomplete backups are rejected before import", () => {
+    assert.throws(() => parseBackup("{"));
+    assert.throws(() => parseBackup(JSON.stringify({ playlist, songs: [track] })));
+    for (const invalid of [{ annSongId: 0 }, { songName: " " }, { audio: "invalid_asp" }]) {
+        assert.throws(() => parseBackup(JSON.stringify({ playlist: { title: "Mix" }, songs: [{ ...track, ...invalid }] })));
+    }
+    assert.throws(() => coverUrl("javascript:alert(1)"));
+    assert.equal(coverUrl("  https://example.org/art.png "), "https://example.org/art.png");
+});
+
+test("conflicts create a distinct playlist, merge in order or replace the selected list", () => {
+    const backup = { ...playlist, thumbnail: "https://example.org/new.png", songsCollections: [26, 25] };
+    const local = { title: "mix ", thumbnail: "", id: 1, songsCollections: [27, 26] };
+    const existing = [local, { ...local, id: 2, title: "Mix (2)" }];
+    const created = importPlan(backup, existing, "create");
+    assert.equal(created.title, "Mix (3)");
+    assert.equal(created.id, undefined);
+    assert.deepEqual(importPlan(backup, existing, "merge", 1), { ...local, songsCollections: [27, 26, 25] });
+    assert.deepEqual(importPlan(backup, existing, "replace", 1), { ...backup, id: 1 });
+    assert.throws(() => importPlan(backup, existing, "replace", 2));
+    assert.deepEqual(local.songsCollections, [27, 26]);
+});

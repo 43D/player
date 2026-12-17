@@ -18,7 +18,7 @@ export function SearchForm({ mobile = false }: { mobile?: boolean }) {
 }
 
 export default function SearchModal() {
-    return <div className="modal fade" id="search-modal" tabIndex={-1} aria-label="Search">
+    return <div className="modal" id="search-modal" tabIndex={-1} aria-label="Search">
         <div className="modal-dialog">
             <div className="modal-content p-3"><SearchForm mobile /></div>
         </div>

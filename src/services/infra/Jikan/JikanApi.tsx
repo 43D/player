@@ -8,9 +8,9 @@ export const JikanApi = (): iJikanApi => {
     };
 
     const fetchApi = async (url: string, requestOptions: RequestInit) => {
-        const response = await fetch(url, requestOptions);
+        const response = await fetch(url, { ...requestOptions, signal: AbortSignal.timeout(20000) });
         if (!response.ok)
-            throw new Error('Erro na solicitação');
+            throw new Error("Jikan is unavailable.");
 
         const resultText = await response.text();
         const result = JSON.parse(resultText);

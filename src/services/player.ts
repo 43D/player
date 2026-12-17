@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { library } from "./database/useDexieDB";
 import { copyLink, notify } from "./feedback";
 import type { JsonSong } from "./infra/AniSong/iAniSongApi";
+import AnnApi from "./infra/Ann/AnnApi";
 import { mediaSources, type MediaSource } from "./mediaSources";
 import { configure, getConfig } from "./preferences";
 import UniqueNumberList from "./queue/UniqueNumberList";
@@ -149,7 +150,7 @@ class Player {
             const { stremingQuality, server } = getConfig();
             const sources = mediaSources(song, stremingQuality, server, location.hostname);
             this.update({ song, duration: song.songLength || 0 });
-            this.setMetadata(song, version);
+            void this.setMetadata(song, version);
             this.trySource(sources, version);
         }).catch(() => {
             if (this.version === version) this.skipUnavailable();
@@ -301,14 +302,23 @@ class Player {
 
     private async setMetadata(song: JsonSong, version: number) {
         if (!("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
-        const cached = await library.getThumbnail(song.annId).catch(() => undefined);
-        if (version !== this.version) return;
-        navigator.mediaSession.metadata = new MediaMetadata({
+        const metadata = new MediaMetadata({
             title: song.songName,
             artist: song.songArtist,
             album: song.animeJPName || song.animeENName,
-            artwork: [{ src: cached?.url || import.meta.env.BASE_URL + "logo.png" }],
+            artwork: [{ src: import.meta.env.BASE_URL + "logo.png" }],
         });
+        navigator.mediaSession.metadata = metadata;
+        try {
+            let cover = (await library.getThumbnail(song.annId))?.url;
+            if (!cover && version === this.version) {
+                cover = (await AnnApi().getAnimeData(song.annId)).image_cover;
+                if (cover) await library.putThumbnail(song.annId, cover);
+            }
+            if (cover && version === this.version) metadata.artwork = [{ src: cover }];
+        } catch {
+            // Keep the local logo if the cover is missing or the API cannot be reached.
+        }
     }
 }
 

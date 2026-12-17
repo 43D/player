@@ -39,8 +39,9 @@
     "description": "Anime Song Player",
     "screenshots": [
         {
-            "src": "/img/cover.jpg",
-            "type": "image/png",
+            "src": "/player/img/cover.jpg",
+            "type": "image/jpeg",
+            "form_factor": "wide",
             "sizes": "1306x678"
         }
     ]

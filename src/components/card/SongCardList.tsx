@@ -1,11 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import type { JsonSong } from "../../services/infra/AniSong/iAniSongApi";
+import type { JsonSong, Person } from "../../services/infra/AniSong/iAniSongApi";
 import { player } from "../../services/player";
 import { secondToTimer } from "../../services/mediaSources";
 import PlaylistAddModal from "../modals/PlaylistAddModal";
 
 export type SongListProps = { songList: JsonSong[]; remove?: (id: number) => void };
+
+function Credits({ people }: { people: Person[] }) {
+    return people.map(person => <span className="me-2" key={person.id}>
+        <Link to={"/artist/" + person.id}>{person.names.join("; ")}</Link>
+        {!!person.members?.length && <span className="small"> (
+            {person.members.map((member, index) => <span key={member.id}>
+                {index > 0 && ", "}<Link to={"/artist/" + member.id}>{member.names.join("; ")}</Link>
+            </span>)})
+        </span>}
+    </span>);
+}
 
 function SongRow({ song, add, remove }: {
     song: JsonSong;
@@ -16,7 +27,10 @@ function SongRow({ song, add, remove }: {
     return <>
         <div className="d-flex align-items-center">
             <button className="btn play-now px-3 border-end rounded-0" aria-label={"Play " + song.songName}
-                onClick={() => player.playCollection([song.annSongId])}><i className="bi bi-play-fill" /></button>
+                onClick={event => {
+                    if (event.detail) event.currentTarget.blur();
+                    player.playCollection([song.annSongId]);
+                }}><i className="bi bi-play-fill" /></button>
             <button className="btn flex-grow-1 text-truncate text-start px-2" data-bs-toggle="collapse" data-bs-target={"#" + target}>
                 {song.songName} <small className="text-body-secondary">· {song.songArtist}</small>
             </button>
@@ -57,31 +71,19 @@ function SongRow({ song, add, remove }: {
                     <tr>
                         <th className="py-1">Artists</th>
                         <td className="py-1" colSpan={3}>
-                            {song.artists.map((item) => (
-                                <span className='me-2' key={item.id}>
-                                    <Link to={"/artist/" + item.id}>{item.names.join("; ")}</Link>
-                                </span>
-                            ))}
+                            <Credits people={song.artists} />
                         </td>
                     </tr>
                     <tr>
                         <th className="py-1">Composers</th>
                         <td className="py-1" colSpan={3}>
-                            {song.composers.map((item) => (
-                                <span className='me-2' key={item.id}>
-                                    <Link to={"/artist/" + item.id}>{item.names.join("; ")}</Link>
-                                </span>
-                            ))}
+                            <Credits people={song.composers} />
                         </td>
                     </tr>
                     <tr>
                         <th className="py-1">Arrangers</th>
                         <td className="py-1" colSpan={3}>
-                            {song.arrangers.map((item) => (
-                                <span className='me-2' key={item.id}>
-                                    <Link to={"/artist/" + item.id}>{item.names.join("; ")}</Link>
-                                </span>
-                            ))}
+                            <Credits people={song.arrangers} />
                         </td>
                     </tr>
                 </tbody>

@@ -1,7 +1,15 @@
 import { useSyncExternalStore } from "react";
 import { readConfig, type ConfigData } from "./settings";
 
-let config = readConfig(localStorage.getItem("configs"), localStorage.getItem("config"));
+function initialConfig() {
+    try {
+        return readConfig(localStorage.getItem("configs"), localStorage.getItem("config"));
+    } catch {
+        return readConfig(null, null);
+    }
+}
+
+let config = initialConfig();
 const listeners = new Set<() => void>();
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 
@@ -13,7 +21,11 @@ function applyTheme() {
 
 export function configure(changes: Partial<ConfigData>) {
     config = { ...config, ...changes };
-    localStorage.setItem("configs", JSON.stringify(config));
+    try {
+        localStorage.setItem("configs", JSON.stringify(config));
+    } catch {
+        // Storage may be disabled or full. Keep settings for the current session.
+    }
     applyTheme();
     listeners.forEach(listener => listener());
 }

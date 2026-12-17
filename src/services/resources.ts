@@ -34,7 +34,7 @@ export function useResource<T>(key: unknown, load: () => Promise<T>, live = fals
             subscription?.unsubscribe();
         };
     }, [key, live, attempt]);
-    const current = result?.key === key ? result : undefined;
+    const current = Object.is(result?.key, key) ? result : undefined;
     return {
         data: current?.data, error: current?.error,
         loading: key != null && !current,

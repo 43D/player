@@ -24,7 +24,8 @@ export default function QueueList({ close }: { close: () => void }) {
                 const selected = current === id;
                 return <li key={id} aria-current={selected ? "true" : undefined}
                     className={`list-group-item d-flex align-items-center gap-3 ${selected ? "list-group-item-success" : ""}`}>
-                    <button className="btn p-1" disabled={!song} aria-label={"Play " + song?.songName}
+                    <button className="btn p-1" disabled={!song}
+                        aria-label={song ? (selected && !paused ? "Pause " : "Play ") + song.songName : "Unavailable track"}
                         onClick={() => selected ? player.toggle() : player.select(id)}>
                         <i className={selected && !paused ? "bi bi-pause-fill" : "bi bi-play-fill"} />
                     </button>

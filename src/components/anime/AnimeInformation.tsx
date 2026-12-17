@@ -17,7 +17,7 @@ export default function AnimeInformation({ id, ann, anime, cover }: Props) {
     const related = ann?.related;
     const ids = related ? [...new Set([...related.prev, ...related.next].map(item => Number(item.id))
         .filter(item => Number.isSafeInteger(item) && item > 0))] : [];
-    const names = useResource(ids.length ? ids.join(",") : null, () => annApi.getAnimeNames(ids));
+    const names = useResource(ids.length ? ids.join(",") : null, () => annApi.getRelatedTitles(ids));
     const title = anime?.title || ann?.mainName || ann?.name;
     const rows = [
         ["Title", title], ["English title", anime?.titleEnglish], ["Type", anime?.type || ann?.type],
@@ -35,10 +35,18 @@ export default function AnimeInformation({ id, ann, anime, cover }: Props) {
                 related[direction].length > 0 && <section className="mb-3" key={direction}>
                     <h2 className="h6">Related · {direction === "prev" ? "Previous" : "Next"}</h2>
                     <div className="d-flex flex-wrap gap-2">
-                        {related[direction].filter(item => ids.includes(Number(item.id))).map(item =>
-                            <Link key={item.id + item.type} className="btn btn-sm btn-outline-secondary" to={"/anime/" + item.id}>
-                                {names.data?.get(item.id) || "Anime #" + item.id} ({item.type})
-                            </Link>)}
+                        {related[direction].filter(item => ids.includes(Number(item.id))).map(item => {
+                            const entry = names.data?.get(item.id);
+                            const key = item.id + item.type;
+                            const style = "btn btn-sm btn-outline-secondary";
+                            if (entry?.manga) return <a key={key} className={style} target="_blank" rel="noreferrer"
+                                href={"https://www.animenewsnetwork.com/encyclopedia/manga.php?id=" + item.id}>
+                                {entry.name} (manga · {item.type}) ↗
+                            </a>;
+                            return <Link key={key} className={style} to={"/anime/" + item.id}>
+                                {entry?.name || "Anime #" + item.id} ({item.type})
+                            </Link>;
+                        })}
                     </div>
                 </section>)}
             <h2 className="h5">Information</h2>

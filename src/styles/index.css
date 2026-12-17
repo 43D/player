@@ -32,6 +32,11 @@ body {
     width: 5.75rem;
 }
 
+[data-bs-theme="dark"] .btn-outline-secondary {
+    --bs-btn-color: var(--bs-secondary-color);
+    --bs-btn-hover-bg: var(--bs-secondary-bg);
+}
+
 .btn[aria-pressed="true"] {
     background-color: var(--bs-success-bg-subtle);
     border-color: var(--bs-success-border-subtle);
@@ -149,15 +154,6 @@ dialog::backdrop {
 
 body:has(dialog[open]) {
     overflow: hidden;
-}
-
-#lateral-modal.modal.fade .modal-dialog {
-    transform: translateX(-100%);
-    transition: transform .3s ease-out;
-}
-
-#lateral-modal.modal.show .modal-dialog {
-    transform: translateX(0);
 }
 
 @media (max-width: 767px) {

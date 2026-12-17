@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { useDebouncedCallback } from "use-debounce";
 import AniSongApi from "../../services/infra/AniSong/AniSongApi";
 import type { SeasonType } from "../../services/infra/AniSong/iAniSongApi";
@@ -17,7 +17,8 @@ export default function SeasonIndex() {
     const [today] = useState(() => new Date());
     const selected = seasons.find(s => s.toLowerCase() === season?.toLowerCase());
     const current = selected ?? seasons[Math.floor(today.getMonth() / 3)];
-    return <SeasonPage key={year + "/" + season} year={year ?? String(today.getFullYear())} season={current} />;
+    if (!year || season !== current) return <Navigate replace to={`/season/${year ?? today.getFullYear()}/${current}`} />;
+    return <SeasonPage key={year + "/" + season} year={year} season={current} />;
 }
 
 function SeasonPage({ year, season }: { year: string; season: SeasonType }) {
@@ -48,6 +49,6 @@ function SeasonPage({ year, season }: { year: string; season: SeasonType }) {
         <RankedAlert />
         {!valid && <p role="alert">Enter a year between 1900 and 2100.</p>}
         <RequestStatus query={query} />
-        {query.data && <GroupedSongs songList={query.data} initial="Anime Name" />}
+        {query.data && <GroupedSongs songList={query.data} context="season" />}
     </>;
 }

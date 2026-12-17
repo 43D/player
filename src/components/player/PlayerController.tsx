@@ -48,27 +48,27 @@ export default function PlayerController({ panel, toggle }: Props) {
             <div className="player-buttons d-flex flex-wrap justify-content-center align-items-center gap-1">
                 <div className="dropup">
                     <button className="btn btn-outline-secondary rounded-circle" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="btn-volume" aria-label="Volume">
-                        <i className={config.muted || !config.volume ? "bi bi-volume-mute" : "bi bi-volume-up"} />
+                        <i aria-hidden="true" className={config.muted || !config.volume ? "bi bi-volume-mute" : "bi bi-volume-up"} />
                     </button>
                     <div className="dropdown-menu dropdown-menu-end p-2" id="menu-volume">
                         <div className="d-flex align-items-center gap-2">
-                            <button className="btn btn-sm btn-outline-secondary" id="volume-mute" aria-label="Mute" aria-pressed={config.muted} onClick={mute}><i className="bi bi-volume-mute" /></button>
+                            <button className="btn btn-sm btn-outline-secondary" id="volume-mute" aria-label="Mute" aria-pressed={config.muted} onClick={mute}><i aria-hidden="true" className="bi bi-volume-mute" /></button>
                             <input id="volume" type="range" min="0" max="100" aria-label="Volume" value={config.volume} onChange={e => setVolume(e.target.valueAsNumber)} />
                             <small>{config.volume}%</small>
                         </div>
                     </div>
                 </div>
-                <button id="btn-preview" className="btn btn-outline-secondary rounded-circle" aria-label="Previous track" disabled={!current} onClick={() => player.step(-1)}><i className="bi bi-skip-start-fill" /></button>
+                <button id="btn-preview" className="btn btn-outline-secondary rounded-circle" aria-label="Previous track" disabled={!current} onClick={() => player.step(-1)}><i aria-hidden="true" className="bi bi-skip-start-fill" /></button>
                 <button id="btn-play" className="btn btn-success rounded-circle" aria-label={paused && !loading ? "Play" : "Pause"} disabled={!current} onClick={() => player.toggle()}>
-                    {loading ? <span className="spinner-border spinner-border-sm" /> : <i className={paused ? "bi bi-play-fill" : "bi bi-pause-fill"} />}
+                    {loading ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className={paused ? "bi bi-play-fill" : "bi bi-pause-fill"} />}
                 </button>
-                <button id="btn-next" className="btn btn-outline-secondary rounded-circle" aria-label="Next track" disabled={!current} onClick={() => player.step(1)}><i className="bi bi-skip-end-fill" /></button>
+                <button id="btn-next" className="btn btn-outline-secondary rounded-circle" aria-label="Next track" disabled={!current} onClick={() => player.step(1)}><i aria-hidden="true" className="bi bi-skip-end-fill" /></button>
                 <div className="dropup">
-                    <button id="btn-more" className="btn btn-outline-secondary rounded-circle" aria-label="Playback options" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i className="bi bi-three-dots" /></button>
+                    <button id="btn-more" className="btn btn-outline-secondary rounded-circle" aria-label="Playback options" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i aria-hidden="true" className="bi bi-three-dots" /></button>
                     <div className="dropdown-menu dropdown-menu-end p-2" id="menu-more">
-                        <button id="btn-random" className="dropdown-item" disabled={ids.length < 2} onClick={() => player.shuffle()}><i className="bi bi-shuffle me-2" />Shuffle queue</button>
-                        <button className={`dropdown-item ${config.loop ? "active" : ""}`} aria-pressed={config.loop} onClick={toggleLoop}><i className="bi bi-repeat me-2" />Loop queue</button>
-                        <button className="dropdown-item" id="btn-link" disabled={!source} onClick={() => player.link()}><i className="bi bi-link-45deg me-2" />Get link</button>
+                        <button id="btn-random" className="dropdown-item" disabled={ids.length < 2} onClick={() => player.shuffle()}><i aria-hidden="true" className="bi bi-shuffle me-2" />Shuffle queue</button>
+                        <button className={`dropdown-item ${config.loop ? "active" : ""}`} aria-pressed={config.loop} onClick={toggleLoop}><i aria-hidden="true" className="bi bi-repeat me-2" />Loop queue</button>
+                        <button className="dropdown-item" id="btn-link" disabled={!source} onClick={() => player.link()}><i aria-hidden="true" className="bi bi-link-45deg me-2" />Get link</button>
                         <hr className="dropdown-divider" />
                         <fieldset>
                             <legend className="dropdown-header">Streaming quality</legend>
@@ -90,7 +90,7 @@ export default function PlayerController({ panel, toggle }: Props) {
                         {source && <small className="d-block px-3">Now · {qualities[source.quality]} · {servers[source.server]}</small>}
                     </div>
                 </div>
-                <button aria-label="Show video" className="btn btn-outline-secondary rounded-circle" aria-pressed={panel === "video"} disabled={!source?.video} onClick={() => toggle("video")}><i className="bi bi-film" /></button>
+                <button aria-label="Show video" className="btn btn-outline-secondary rounded-circle" aria-pressed={panel === "video"} disabled={!source?.video} onClick={() => toggle("video")}><i aria-hidden="true" className="bi bi-film" /></button>
                 <button id="btn-list-collapse" className="btn btn-outline-secondary rounded-pill" aria-pressed={panel === "queue"} onClick={() => toggle("queue")}>
                     Queue <small>{ids.length}</small>
                 </button>

@@ -73,6 +73,6 @@ function Anime({ id }: { id: number }) {
             <RequestStatus query={ann} />
             <RequestStatus query={mal} />
             {(ann.data || anime) && <AnimeInformation id={id} ann={ann.data} anime={anime} cover={cover} />}
-        </> : tracks.data && <GroupedSongs songList={songs} initial="Type" />}
+        </> : tracks.data && <GroupedSongs songList={songs} context="anime" />}
     </>;
 }

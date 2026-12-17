@@ -33,7 +33,7 @@ export default function PlaylistEditIndex() {
     return <>
         <PageHeader title={playlist.title}>
             <button className="btn btn-sm btn-success" disabled={!songs.length} onClick={() => player.playCollection(playlist.songsCollections, id)}>Play</button>
-            <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(true)}><i className="bi bi-pencil me-1" />Edit</button>
+            <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(true)}><i aria-hidden="true" className="bi bi-pencil me-1" />Edit</button>
             <button className="btn btn-sm btn-outline-secondary" disabled={!!missing} onClick={() => exportPlaylist(id).catch(error => notify(error.message))}>Backup</button>
             <button className="btn btn-sm btn-outline-danger" onClick={() => deletePlaylist(playlist).then(deleted => {
                 if (deleted) navigate("/playlist", { replace: true });

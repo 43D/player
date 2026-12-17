@@ -29,10 +29,10 @@ function grouped(songs: JsonSong[], by: Group) {
     return [...groups.entries()].sort(([, a], [, b]) => a.label.localeCompare(b.label));
 }
 
-export default function GroupedSongs({ songList, remove, initial = "All" }: SongListProps & { initial?: Group }) {
-    const [group, setGroup] = useState(initial);
+export default function GroupedSongs({ songList, remove, context }: SongListProps & { context?: "anime" | "season" }) {
+    const [group, setGroup] = useState<Group>(context === "season" ? "Anime Name" : "All");
     if (!songList.length) return <p className="text-body-secondary py-3">No songs found.</p>;
-    const options: Group[] = ["All", "Song Name", initial === "Type" ? "Type" : "Anime Name", "Artist Name"];
+    const options: Group[] = ["All", "Song Name", context === "anime" ? "Type" : "Anime Name", "Artist Name"];
     return <>
         <div className="d-flex gap-1 flex-wrap mb-3" aria-label="Group by" role="group">
             {options.map(label => <button key={label} className="btn btn-sm btn-outline-secondary"

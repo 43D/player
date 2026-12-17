@@ -38,7 +38,9 @@ function readSong(input: unknown): JsonSong {
     if (!record(input)) throw new Error("Invalid song.");
     const annSongId = positiveId(input.annSongId);
     const annId = positiveId(input.annId);
-    if (!annSongId || !annId || typeof input.songName !== "string") throw new Error("Invalid song ID or title.");
+    if (!annSongId || !annId || typeof input.songName !== "string" || !input.songName.trim()) {
+        throw new Error("Invalid song ID or title.");
+    }
     const links = record(input.linked_ids) ? input.linked_ids : {};
     const audio = fileName(input.audio) ?? null;
     const HQ = fileName(input.HQ) ?? null;
@@ -50,6 +52,11 @@ function readSong(input: unknown): JsonSong {
         songName: input.songName, songArtist: field("songArtist"), songType: field("songType"),
         animeENName: field("animeENName"), animeJPName: field("animeJPName"),
         animeVintage: field("animeVintage"), animeType: field("animeType"),
+        amqSongId: positiveId(input.amqSongId) ?? undefined,
+        animeCategory: field("animeCategory"), songCategory: field("songCategory"),
+        songComposer: field("songComposer"), songArranger: field("songArranger"),
+        songDifficulty: typeof input.songDifficulty === "number" ? input.songDifficulty : undefined,
+        isRebroadcast: typeof input.isRebroadcast === "boolean" ? input.isRebroadcast : undefined,
         songLength: typeof input.songLength === "number" && input.songLength > 0 ? input.songLength : 0,
         artists: people(input.artists), composers: people(input.composers), arrangers: people(input.arrangers),
         linked_ids: {
@@ -83,7 +90,7 @@ export function importPlan(backup: PlaylistType, existing: PlaylistType[], mode:
     if (mode === "create") {
         let title = backup.title;
         for (let i = 2; titles.has(titleKey(title)); i++) title = backup.title + " (" + i + ")";
-        return { ...backup, title };
+        return { title, thumbnail: backup.thumbnail, songsCollections: backup.songsCollections };
     }
     const target = existing.find(item => item.id === targetId && titleKey(item.title) === titleKey(backup.title));
     if (!target) throw new Error("The selected playlist changed. Please select it again.");

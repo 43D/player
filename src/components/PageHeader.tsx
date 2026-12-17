@@ -18,10 +18,10 @@ export default function PageHeader({ title, subtitle, share, songs, children }: 
     const config = useConfig();
     return <header className="page-header bg-body border-bottom pt-2 pb-2 mb-3">
         <div className="d-flex flex-wrap gap-2 align-items-center">
-            <button className="btn btn-sm btn-outline-secondary" aria-label="Back" onClick={() => navigate(-1)}><i className="bi bi-chevron-left" /></button>
+            <button className="btn btn-sm btn-outline-secondary" aria-label="Back" onClick={() => navigate(-1)}><i aria-hidden="true" className="bi bi-chevron-left" /></button>
             {songs && <button className="btn btn-sm btn-success" disabled={!songs.length}
-                onClick={() => player.playCollection(songs.map(song => song.annSongId))}><i className="bi bi-play-fill me-1" />Play All</button>}
-            {share && <button className="btn btn-sm btn-outline-secondary" disabled={!title} onClick={() => sharePage(title)}><i className="bi bi-share me-1" />Share</button>}
+                onClick={() => player.playCollection(songs.map(song => song.annSongId))}><i aria-hidden="true" className="bi bi-play-fill me-1" />Play All</button>}
+            {share && <button className="btn btn-sm btn-outline-secondary" disabled={!title} onClick={() => sharePage(title)}><i aria-hidden="true" className="bi bi-share me-1" />Share</button>}
             {children}
         </div>
         {!config.disableTitles && title && <h1 className="h4 mt-2 mb-0">{title}</h1>}

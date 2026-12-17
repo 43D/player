@@ -10,6 +10,7 @@ export default class UniqueNumberList {
     }
 
     add(id: number, next = false) {
+        if (!Number.isSafeInteger(id) || id <= 0) return;
         if (this.current === id || (!next && this.items.includes(id))) return;
         this.items = this.items.filter(item => item !== id);
         const index = next && this.current ? this.items.indexOf(this.current) + 1 : this.items.length;

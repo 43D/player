@@ -105,21 +105,17 @@ const createRepository = (db: ASPDatabase): iDexieDB => {
 
     const createPlaylist = (title: string, thumbnail: string, songsCollections: number[]) => db.playlists.add({ title, thumbnail, songsCollections });
 
+    const getPlaylist = async (id: number) => {
+        const playlist = await db.playlists.get(id);
+        if (!playlist) return undefined;
+        const listenedCount = await db.listenedPlaylist.where("id_rel").equals(id).count();
+        return { ...playlist, listenedCount };
+    };
 
-
-    const getPlaylist = (id: number) => Promise.all([db.playlists.get(id), db.listenedPlaylist.where("id_rel").equals(id).toArray()])
-        .then(([playlist, listened]) => {
-            if (!playlist) return undefined;
-            return { ...playlist, listenedCount: listened.length || 0 };
-        });
-
-    const getAllPlaylists = async () => Promise.all([db.playlists.toArray(), db.listenedPlaylist.toArray()])
-        .then(([playlists, counts]) =>
-            playlists.map(playlist => {
-                const listenedCount = counts.filter(count => count.id_rel === playlist.id).length;
-                return { ...playlist, listenedCount: listenedCount || 0 };
-            })
-        );
+    const getAllPlaylists = async () => {
+        const [playlists, counts] = await Promise.all([db.playlists.toArray(), getListenedPlaylistCounts()]);
+        return playlists.map(playlist => ({ ...playlist, listenedCount: counts[playlist.id!] ?? 0 }));
+    };
 
     const addSongToPlaylist = (playlistId: number, songId: number) =>
         db.transaction("rw", db.playlists, async () => {
@@ -139,8 +135,6 @@ const createRepository = (db: ASPDatabase): iDexieDB => {
     const saveQueue = (songsCollections: number[]) => db.queue.put({ id: 1, songsCollections });
 
     const getQueue = () => db.queue.get(1);
-
-
 
     return {
         getSong,

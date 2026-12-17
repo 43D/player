@@ -1,6 +1,15 @@
 # [Anime Song Player](https://43d.github.io/player/)
 
 
+## Unreleased · devs
+
+* Restore queue navigation, playback recovery, keyboard shortcuts and Media Session controls.
+* Add playlist editing, ordered playback and JSON backup import with conflict handling.
+* Fix search URLs, artist role filters, anime profiles without songs and shareable season URLs.
+* Replace local season files with API requests. Retire local catalog pages and temporary promotions.
+* Migrate legacy preferences and add light, dark and system themes, optional Discovery and playlists on Home.
+* Keep Recap, database migration and publication on hold during testing.
+
 ## (13/01/2025)
 * Update links AMQ
 

@@ -1,7 +1,7 @@
 import { MenuLinks } from "../../template/TopBarTemplate";
 
 export default function LateralModal() {
-    return <div className="modal fade" id="lateral-modal" tabIndex={-1} aria-label="Navigation">
+    return <div className="modal" id="lateral-modal" tabIndex={-1} aria-label="Navigation">
         <div className="modal-dialog m-0 h-100" style={{ maxWidth: 275 }}>
             <div className="modal-content p-3 h-100">
                 <div className="d-flex align-items-center mb-3">

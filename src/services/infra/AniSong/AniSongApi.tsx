@@ -7,26 +7,28 @@ export const AniSongApi = (): iAniSongApi => {
         return 'https://anisongdb.com/api';
     };
 
-    const fetchApi = async (url: string, requestOptions: RequestInit): Promise<JsonSong[]> => {
-        const response = await fetch(url, requestOptions);
-        if (!response.ok)
-            throw new Error('Erro na solicitação');
-
-        const resultText = await response.text();
-        const result = JSON.parse(resultText);
-        return result;
-    };
-
-    const post = (url: string, payload: any) => {
-        const myHeaders = new Headers();
-        myHeaders.append("Content-Type", "application/json");
-        const requestOptions: RequestInit = {
+    const post = async (path: string, payload: object): Promise<JsonSong[]> => {
+        const response = await fetch(getHost() + path, {
             method: "POST",
-            headers: myHeaders,
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload),
-            redirect: "follow"
-        };
-        return fetchApi(`${getHost()}${url}`, requestOptions);
+            signal: AbortSignal.timeout(20000),
+        });
+        if (!response.ok) throw new Error("AniSong Database is unavailable.");
+        const songs: JsonSong[] = await response.json();
+        if (!Array.isArray(songs) || songs.some(song => !Number.isSafeInteger(song?.annSongId)
+            || song.annSongId <= 0 || typeof song.songName !== "string")) {
+            throw new Error("Invalid song list.");
+        }
+        for (const song of songs) {
+            song.artists ??= [];
+            song.arrangers ??= [];
+            song.composers ??= [];
+            song.songArtist ??= "";
+            song.animeENName ??= "";
+            song.animeJPName ??= "";
+        }
+        return songs;
     };
 
     const fetchRandomAnime = () => post("/get_50_random_songs", {});
@@ -55,12 +57,10 @@ export const AniSongApi = (): iAniSongApi => {
     });
 
     const fetchArtistComposerById = (parse: number) => Promise.all([fetchComposerById(parse), fetchArtistById(parse)])
-        .then(([resultComposer, resultArtist]) => {
-            const resultAll = resultComposer.concat(resultArtist);
-            const resultUnique = resultAll.filter((obj: JsonSong, index: number, self: JsonSong[]) =>
-                index === self.findIndex((o: JsonSong) => o.annSongId === obj.annSongId)
-            );
-            return resultUnique;
+        .then(([composed, performed]) => {
+            const songs = new Map<number, JsonSong>();
+            for (const song of [...composed, ...performed]) songs.set(song.annSongId, song);
+            return [...songs.values()];
         });
 
     const fetchSongById = (parse: number) => post("/annId_request", {

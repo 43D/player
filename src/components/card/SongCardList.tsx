@@ -5,7 +5,7 @@ import { player } from "../../services/player";
 import { secondToTimer } from "../../services/mediaSources";
 import PlaylistAddModal from "../modals/PlaylistAddModal";
 
-export type SongListProps = { songList: JsonSong[]; remove?: (id: number) => void };
+export type SongListProps = { songList: JsonSong[]; details?: (index: number) => string; remove?: (id: number) => void };
 
 function Credits({ people }: { people: Person[] }) {
     return people.map(person => <span className="me-2" key={person.id}>
@@ -18,7 +18,8 @@ function Credits({ people }: { people: Person[] }) {
     </span>);
 }
 
-function SongRow({ song, add, remove }: {
+function SongRow({ song, add, remove, detail }: {
+    detail?: string;
     song: JsonSong;
     add: () => void;
     remove?: (id: number) => void;
@@ -32,6 +33,7 @@ function SongRow({ song, add, remove }: {
                     player.playCollection([song.annSongId]);
                 }}><i className="bi bi-play-fill" /></button>
             <button className="btn flex-grow-1 text-truncate text-start px-2" data-bs-toggle="collapse" data-bs-target={"#" + target}>
+                {detail && <small className="recap-detail d-block text-truncate" title={detail}>{detail}</small>}
                 {song.songName} <small className="text-body-secondary">· {song.songArtist}</small>
             </button>
             <small className="text-body-secondary px-2">{song.songLength ? secondToTimer(song.songLength) : "–"}</small>
@@ -92,12 +94,12 @@ function SongRow({ song, add, remove }: {
     </>;
 }
 
-export default function SongCardList({ songList, remove }: SongListProps) {
+export default function SongCardList({ songList, remove, details }: SongListProps) {
     const [selected, setSelected] = useState<JsonSong>();
     return <>
         <ul className="list-group">
-            {songList.map(song => <li key={song.annSongId} className="list-group-item p-0">
-                <SongRow song={song} add={() => setSelected(song)} remove={remove} />
+            {songList.map((song, index) => <li key={song.annSongId} className="list-group-item p-0">
+                <SongRow song={song} detail={details?.(index)} add={() => setSelected(song)} remove={remove} />
             </li>)}
         </ul>
         {selected && <PlaylistAddModal song={selected} close={() => setSelected(undefined)} />}

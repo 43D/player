@@ -13,7 +13,7 @@ export function SearchForm({ mobile = false }: { mobile?: boolean }) {
     }}>
         <input key={value} name="term" type="search" className="form-control form-control-sm" required
             id={mobile ? "mobile-search" : "search-value"} defaultValue={value} placeholder="Search" aria-label="Search" />
-        {mobile && <button className="btn btn-sm btn-success">Search</button>}
+        {mobile && <button className="btn btn-sm btn-accent">Search</button>}
     </form>;
 }
 

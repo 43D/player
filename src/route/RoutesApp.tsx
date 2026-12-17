@@ -1,10 +1,11 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import MainIndex from "../components";
 import AboutIndex from "../components/about";
 import NotFoundIndex from "../components/not_found";
 import SearchIndex from "../components/search";
 
+const RecapIndex = lazy(() => import("../components/recap"));
 const SeasonIndex = lazy(() => import("../components/Season"));
 const ArtistIndex = lazy(() => import("../components/artist"));
 const AnimeIndex = lazy(() => import("../components/anime"));
@@ -15,6 +16,8 @@ export default function RoutesApp() {
     return <Suspense fallback={<p className="text-center p-3" role="status">Loading…</p>}>
         <Routes>
             <Route path="/" element={<MainIndex />} />
+            <Route path="/recap" element={<RecapIndex />} />
+            <Route path="/listened" element={<Navigate replace to="/recap" />} />
             <Route path="/about" element={<AboutIndex />} />
             <Route path="/season" element={<SeasonIndex />} />
             <Route path="/season/:year/:season" element={<SeasonIndex />} />

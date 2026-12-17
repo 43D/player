@@ -6,6 +6,7 @@ export const AnnApi = (): iAnnApi => {
     const getHost = () => {
         if (window.location.hostname.includes("discordsays.com"))
             return 'https://' + window.location.hostname + "/ann";
+        if (import.meta.env.DEV) return import.meta.env.BASE_URL + "ann-api";
         return 'https://cdn.animenewsnetwork.com/encyclopedia/api.xml';
     };
 
@@ -96,9 +97,17 @@ export const AnnApi = (): iAnnApi => {
     async function request(ids: number[], field: "anime" | "title") {
         const params = new URLSearchParams();
         for (const id of ids) params.append(field, String(id));
-        const response = await fetch(getHost() + "?" + params, { signal: AbortSignal.timeout(20000) });
+        const url = getHost() + "?" + params;
+        let response: Response;
+        try {
+            response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+        } catch {
+            throw new Error("Could not reach Anime News Network. Check your connection and try again.");
+        }
         if (!response.ok) throw new Error("Anime News Network is unavailable.");
-        return new DOMParser().parseFromString(await response.text(), "application/xml");
+        const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
+        if (xml.documentElement.localName !== "ann") throw new Error("Invalid response from Anime News Network.");
+        return xml;
     }
 
     async function getRelatedTitles(ids: number[]) {

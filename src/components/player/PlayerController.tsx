@@ -59,7 +59,7 @@ export default function PlayerController({ panel, toggle }: Props) {
                     </div>
                 </div>
                 <button id="btn-preview" className="btn btn-outline-secondary rounded-circle" aria-label="Previous track" disabled={!current} onClick={() => player.step(-1)}><i aria-hidden="true" className="bi bi-skip-start-fill" /></button>
-                <button id="btn-play" className="btn btn-success rounded-circle" aria-label={paused && !loading ? "Play" : "Pause"} disabled={!current} onClick={() => player.toggle()}>
+                <button id="btn-play" className="btn btn-accent rounded-circle" aria-label={paused && !loading ? "Play" : "Pause"} disabled={!current} onClick={() => player.toggle()}>
                     {loading ? <span className="spinner-border spinner-border-sm" /> : <i aria-hidden="true" className={paused ? "bi bi-play-fill" : "bi bi-pause-fill"} />}
                 </button>
                 <button id="btn-next" className="btn btn-outline-secondary rounded-circle" aria-label="Next track" disabled={!current} onClick={() => player.step(1)}><i aria-hidden="true" className="bi bi-skip-end-fill" /></button>

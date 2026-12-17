@@ -1,6 +1,6 @@
 # Anime Song Player · Diferenças entre main e devs
 
-**Atualizado em 17/12/2026** · [Comparar `main` e `devs`](https://github.com/43D/player/compare/b27a770...f463fb1) · [Pendências](#pendências) · [Testes de regressão](#testes-de-regressão) · [Desenvolvimento local](#desenvolvimento-local)
+**Atualizado em 17/12/2026** · [Comparação inicial até `f463fb1`](https://github.com/43D/player/compare/b27a770...f463fb1) · [Pendências](#pendências) · [Testes de regressão](#testes-de-regressão) · [Desenvolvimento local](#desenvolvimento-local)
 
 O Anime Song Player é um site estático para ouvir aberturas, encerramentos e músicas de cena de animes. O catálogo vem do [AniSong Database](https://anisongdb.com/). A fila, as playlists e as preferências ficam no navegador.
 
@@ -16,6 +16,15 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 | 4. Perfis, busca e temporadas | Perfis sem músicas exibem informações. O Play All respeita o filtro de artista. A busca aceita caracteres especiais e a temporada acompanha a URL. |
 | 5. Preferências e interface | As configurações antigas são convertidas. A Home voltou a mostrar playlists e ganhou opções de tema, títulos e Discovery. A navegação móvel foi corrigida. |
 
+### Atualizações após as cinco etapas
+
+- **Recap** entrou no menu. A página permite criar playlists pela ordem do resumo, conforme a seção 2.9.
+- **Settings** oferece seis cores de destaque, independentes do tema claro, escuro ou do sistema. Ações principais usam fundo sólido, abas usam sublinhado e filtros usam botões arredondados.
+- **Default filters** define os agrupamentos por página, a função no perfil de artista e a ordenação do Recap. **Reset filters** restaura os padrões da refatoração. Anime abre em **Type**, Season em **Anime Name**, Recap em **Most played** e os demais em **All**.
+- A janela **Create Playlist** usa o mesmo mecanismo Bootstrap das configurações. O atalho **Create your first playlist** abre o formulário na Home e na página de playlists. Também é possível criar diretamente pelo menu de uma faixa ou usar **Save as playlist** na fila. A ordem da fila é preservada e as faixas ausentes são sinalizadas e excluídas da cópia.
+- O painel de vídeo ocupa a área entre o menu e os controles. Ao fechá-lo, a página volta a permitir rolagem.
+- No desenvolvimento, o [Vite](./vite.config.ts) encaminha as consultas XML da ANN por `/player/ann-api` na mesma origem, inclusive ao acessar o servidor por túnel. O build estático mantém o acesso direto ao CDN. O Discord continua usando a rota própria `/ann`.
+
 ### Referências da revisão
 
 - O [diff salvo na raiz](./main-devs.diff) preserva a comparação inicial dos 132 arquivos entre [`main` em `b27a770`](https://github.com/43D/player/tree/b27a770) e [`devs` em `3921d00`](https://github.com/43D/player/tree/3921d00).
@@ -25,7 +34,6 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 ## Pendências
 
 - [ ] **Avaliar a migração do banco antigo.** Comparar [`SuperPlayer` v10](https://github.com/43D/player/blob/b27a770/src/db/DBConfig.tsx) com [`ASP` v1](./src/services/database/DexieDB.tsx). Verificar se é possível recuperar músicas e playlists mantendo IDs e ordem. A recuperação da fila antiga, salva no `localStorage`, depende dessas músicas.
-- [ ] **Aguardar a especificação do Recap.** A nova regra de contagem, a paginação, os rankings, os filtros e o Top 10 da Home serão definidos junto com a nova página.
 - [ ] **Testar em dispositivos físicos.** Conferir os controles de fones, a reprodução em segundo plano e a navegação por toque. Os testes de interface móvel usaram uma janela do Edge com dimensões de celular.
 - [ ] **Validar o Discord no ambiente real.** Os testes simularam as rotas de API e mídia do proxy.
 - [ ] **Instalar e abrir o PWA em um dispositivo.** O Edge aceitou o manifesto, os ícones e a captura de tela. A instalação completa ainda precisa ser verificada.
@@ -63,7 +71,7 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 - [x] **Recuperar falhas.** O [player](./src/services/player.ts) pula uma faixa indisponível quando há outra para tocar. Se todas falharem, encerra as tentativas e oferece nova tentativa manual, inclusive com repetição ligada.
 - [x] **Retomar a fila.** Com autoplay desligado, a música volta em pausa. Se o navegador bloquear o autoplay, o player avisa e permite iniciar manualmente. Uma coleção vazia preserva a fila atual.
 - [x] **Sincronizar fila e mídia.** [Embaralhar](./src/services/queue/UniqueNumberList.ts) preserva a faixa em reprodução e salva a ordem. Remover a última faixa ou limpar a fila interrompe a mídia e limpa o relógio, os metadados e a seleção salva.
-- [x] **Registrar apenas reproduções iniciadas.** O evento `playing` inicia o registro. As [consultas de playlists](./src/services/database/useDexieDB.tsx) usam `listenedPlaylist`. A contagem definitiva depende do Recap.
+- [x] **Registrar apenas reproduções iniciadas.** O evento `playing` inicia o registro. As [consultas de playlists](./src/services/database/useDexieDB.tsx) usam `listenedPlaylist`. O Recap agrupa esses registros por faixa e data de reprodução.
 - [x] **Preservar a ordem das playlists.** O cartão e a página de detalhes usam a sequência de `songsCollections`. A página sinaliza faixas ausentes e permite remover essas referências.
 
 ## 2. Diferenças funcionais em relação à main
@@ -78,7 +86,7 @@ As [rotas atuais](./src/route/RoutesApp.tsx) mantêm os perfis individuais. A ta
 | `/anime` | O catálogo saiu. O perfil continua em `/anime/:idAnime`. |
 | `/artist` | O catálogo saiu. O perfil continua em `/artist/:idArtist`. |
 | `/creator` | Os créditos e links de compositores e arranjadores ficam nas informações das músicas. |
-| `/listened` | O Recap aguarda a nova especificação. O menu deixou de apontar para essa rota. |
+| `/listened` | Redireciona para o novo Recap em `/recap`. |
 
 ### 2.2. Home
 
@@ -134,15 +142,33 @@ Em caso de nome repetido, **Create under another name** cria uma cópia com sufi
 
 - [x] A [consulta de temporadas](./src/services/infra/AniSong/AniSongApi.tsx) usa `/season_request` com ano e estação. A navegação foi testada após a remoção dos JSON locais.
 - [x] A [página Season](./src/components/Season/index.tsx) grava a seleção na URL, inclusive ao abrir a estação atual. Voltar, avançar e compartilhar usam essa seleção. Anos fora do intervalo de 1900 a 2100 exibem orientação e encerram o carregamento.
+- [x] O ano e a estação aguardam 450 ms após a última alteração antes de atualizar a URL e consultar a API. Voltar à seleção original durante essa espera evita uma chamada repetida.
+
+### 2.9. Recap
+
+O [Recap](./src/components/recap/index.tsx) usa as escutas locais registradas pelo player. A data da reprodução determina o período, independentemente de quando o anime foi lançado.
+
+| Período | Datas incluídas no horário local |
+|---|---|
+| Year | Janeiro a dezembro do ano escolhido |
+| Winter | Janeiro a março |
+| Spring | Abril a junho |
+| Summer | Julho a setembro |
+| Fall | Outubro a dezembro |
+| Custom | Do início do primeiro dia ao fim do último, inclusive entre anos |
+
+Cada resumo exibe a quantidade de reproduções, as músicas distintas e o tempo estimado. A [estimativa](./src/services/recap.ts) multiplica a duração conhecida de cada faixa pela quantidade de reproduções. O histórico registra o início da faixa e não mede quantos segundos foram ouvidos.
+
+A lista aceita ordenação por quantidade, anime, nome da música, tempo acumulado estimado, duração ou última reprodução. A seta inverte a direção. **Play All** e **Create playlist** usam a ordem exibida, com uma entrada por música. A criação sugere o nome do período e acrescenta um número se o nome sugerido já existir.
 
 ## 3. Situação dos sete itens do README original
 
-Dos sete itens do [README da main](https://github.com/43D/player/blob/b27a770/README.md), seis estão implementados. A paginação das mais ouvidas aguarda a definição do Recap.
+Dos sete itens do [README da main](https://github.com/43D/player/blob/b27a770/README.md), seis estão implementados. O novo Recap exibe a lista completa do período escolhido.
 
 | Item | Situação | Comportamento atual |
 |---|---|---|
 | Tema claro | Implementado | Temas claro, escuro e do sistema. O último acompanha as mudanças do dispositivo. |
-| Paginação das mais ouvidas | Em espera | Depende da nova página de Recap. |
+| Paginação das mais ouvidas | Pendente | Avaliar a necessidade de paginação em históricos extensos. |
 | Desativar Discovery | Implementado | A alteração tem efeito imediato e evita a consulta das 50 músicas ao voltar para a Home. |
 | Teclado e navegação | Implementado | Atalhos de reprodução, navegação, avanço e retorno de 5 segundos, vídeo e tela cheia. |
 | Copiar o link da mídia | Implementado | **Get link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade vale para a próxima faixa. |
@@ -155,7 +181,7 @@ Dos sete itens do [README da main](https://github.com/43D/player/blob/b27a770/RE
 - [x] As [configurações](./src/components/modals/ConfigsModal.tsx) permitem ocultar títulos sem recarregar, escolher o tema e controlar o autoplay.
 - [x] **Share** compartilha a URL da página. Se o navegador não oferecer a Web Share API, o [serviço de compartilhamento](./src/services/feedback.ts) oferece a cópia do link.
 - [x] O menu dá acesso à [página About](./src/components/about/index.tsx). A busca e o menu móvel fecham ao navegar. Botões de ícone receberam nomes acessíveis.
-- [x] As páginas reutilizam [estados de requisição](./src/components/RequestStatus.tsx), [consultas](./src/services/resources.ts), [cabeçalhos](./src/components/PageHeader.tsx) e o [aviso de partidas ranqueadas](./src/components/RankedAlert.tsx). As rotas de anime, artista, playlists e Season carregam sob demanda.
+- [x] As páginas reutilizam [estados de requisição](./src/components/RequestStatus.tsx), [consultas](./src/services/resources.ts), [cabeçalhos](./src/components/PageHeader.tsx) e o [aviso de partidas ranqueadas](./src/components/RankedAlert.tsx). As rotas de anime, artista, playlists, Recap e Season carregam sob demanda.
 - [x] O [manifesto do PWA](./public/manifest.json) aponta para `/player/img/cover.jpg` com tipo `image/jpeg`. A validação do Edge passou em perfil temporário comum.
 - [x] Os 55 avisos de lint da revisão inicial foram resolvidos. O build e os testes passaram também em uma instalação limpa.
 
@@ -173,14 +199,14 @@ As possibilidades abaixo dependem da cobertura das APIs e dos recursos do navega
 | Consultar um ano inteiro | Seria possível combinar as quatro estações e eliminar repetições por ID. Avaliar volume de dados e limites da API. |
 | Consultar todos os anos ou obras sem data ou músicas | A consulta de Season cobre músicas de uma estação. É preciso verificar se outro serviço cobre os casos restantes. |
 | Prévias de links compartilhados | O perfil atualiza as metatags no navegador. A prévia externa depende de como cada serviço interpreta JavaScript e URLs com `#`. |
-| Recap local | O Dexie permite consultas por data. A regra de contagem e a apresentação aguardam instruções. |
+| Recap local | Implementado com os registros de reprodução e as músicas salvas no IndexedDB. |
 | Sincronização entre dispositivos ou ranking global | Exige um serviço compartilhado ou API própria. |
 
 Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/anime/1/statistics` em `jikan.lucashdo.com` responderam com HTTP 200 e `Access-Control-Allow-Origin: *`. A galeria retornou 14 registros. A amostra usou apenas o anime de ID MAL 1 e a origem `https://43d.github.io`.
 
 ## Testes de regressão
 
-Os [12 testes automatizados](./tests/core.test.mjs) cobrem migração de preferências, seleção de mídia, relógio, fila e backups. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
+Os [17 testes automatizados](./tests/core.test.mjs) cobrem preferências, filtros, seleção de mídia, relógio, fila, backups, períodos e ordenação do Recap. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
 
 | Cenário | Problema inicial | Resultado após a correção |
 |---|---|---|

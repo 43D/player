@@ -16,6 +16,6 @@ export default function SearchIndex() {
         <RankedAlert />
         {!term && <p>Enter an anime, song or artist in the search bar.</p>}
         <RequestStatus query={query} />
-        {query.data && <GroupedSongs songList={query.data} />}
+        {query.data && <GroupedSongs context="search" songList={query.data} />}
     </>;
 }

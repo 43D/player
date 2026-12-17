@@ -21,34 +21,37 @@ export default function SeasonIndex() {
     return <SeasonPage key={year + "/" + season} year={year} season={current} />;
 }
 
+function validYear(value: string) {
+    return /^\d{4}$/.test(value) && +value >= 1900 && +value <= 2100;
+}
+
 function SeasonPage({ year, season }: { year: string; season: SeasonType }) {
     const navigate = useNavigate();
-    const [draft, setDraft] = useState(year);
-    const valid = /^\d{4}$/.test(draft) && +draft >= 1900 && +draft <= 2100;
-    const pending = draft !== year;
-    const title = season + " " + year;
-    const changeYear = useDebouncedCallback((next: string) => navigate(`/season/${next}/${season}`), 450);
-    const query = useSongs(valid && !pending ? title : null, () => api.fetchSeasonSongs(season, Number(year)));
+    const [draft, setDraft] = useState({ year, season });
+    const valid = validYear(draft.year);
+    const pending = draft.year !== year || draft.season !== season;
+    const title = draft.season + " " + draft.year;
+    const commit = useDebouncedCallback((next: typeof draft) => {
+        navigate(`/season/${next.year}/${next.season}`);
+    }, 450);
+    function change(next: typeof draft) {
+        setDraft(next);
+        commit.cancel();
+        if (validYear(next.year) && (next.year !== year || next.season !== season)) commit(next);
+    }
+    const query = useSongs(validYear(year) ? season + " " + year : null, () => api.fetchSeasonSongs(season, Number(year)));
     return <>
-        <PageHeader title={valid ? season + " " + draft : "Invalid year"} share={valid && !pending}>
-            <select className="form-select form-select-sm w-auto" id="inputSeason" aria-label="Season" value={season} disabled={!valid}
-                onChange={event => {
-                    changeYear.cancel();
-                    navigate(`/season/${draft}/${event.target.value}`);
-                }}>
+        <PageHeader title={valid ? title : "Invalid year"} share={valid && !pending}>
+            <select className="form-select form-select-sm w-auto" id="inputSeason" aria-label="Season" value={draft.season}
+                onChange={event => change({ ...draft, season: event.target.value as SeasonType })}>
                 {seasons.map(value => <option key={value}>{value}</option>)}
             </select>
             <input type="number" className="form-control form-control-sm" id="inputYear" min="1900" max="2100" aria-label="Year"
-                value={draft} onChange={event => {
-                    const next = event.target.value;
-                    setDraft(next);
-                    changeYear.cancel();
-                    if (next !== year && /^\d{4}$/.test(next) && +next >= 1900 && +next <= 2100) changeYear(next);
-                }} />
+                value={draft.year} onChange={event => change({ ...draft, year: event.target.value })} />
         </PageHeader>
         <RankedAlert />
         {!valid && <p role="alert">Enter a year between 1900 and 2100.</p>}
-        <RequestStatus query={query} />
-        {query.data && <GroupedSongs songList={query.data} context="season" />}
+        {!pending && <RequestStatus query={query} />}
+        {!pending && query.data && <GroupedSongs songList={query.data} context="season" />}
     </>;
 }

@@ -32,7 +32,7 @@ export default function PlaylistEditIndex() {
     }
     return <>
         <PageHeader title={playlist.title}>
-            <button className="btn btn-sm btn-success" disabled={!songs.length} onClick={() => player.playCollection(playlist.songsCollections, id)}>Play</button>
+            <button className="btn btn-sm btn-accent" disabled={!songs.length} onClick={() => player.playCollection(playlist.songsCollections, id)}>Play</button>
             <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(true)}><i aria-hidden="true" className="bi bi-pencil me-1" />Edit</button>
             <button className="btn btn-sm btn-outline-secondary" disabled={!!missing} onClick={() => exportPlaylist(id).catch(error => notify(error.message))}>Backup</button>
             <button className="btn btn-sm btn-outline-danger" onClick={() => deletePlaylist(playlist).then(deleted => {
@@ -42,13 +42,13 @@ export default function PlaylistEditIndex() {
         <div className="row g-3">
             <aside className="col-md-3 text-center">
                 <Cover url={playlist.thumbnail} />
-                <p className="text-body-secondary mt-2">{songs.length} songs · {playlist.listenedCount} plays</p>
+                <p className="text-body-secondary mt-2">{songs.length} {songs.length === 1 ? "song" : "songs"} · {playlist.listenedCount} {playlist.listenedCount === 1 ? "play" : "plays"}</p>
             </aside>
             <div className="col-md-9">
                 {missing > 0 && <p className="alert alert-warning">{missing} unavailable tracks. Backup disabled until these tracks are restored or removed.
                     {playlist.songsCollections.filter(songId => !songs.some(song => song.annSongId === songId)).map(songId =>
                         <button key={songId} className="btn btn-sm btn-outline-danger ms-1" onClick={() => remove(songId)}>Remove #{songId}</button>)}</p>}
-                <GroupedSongs songList={songs} remove={remove} />
+                <GroupedSongs context="playlist" songList={songs} remove={remove} />
             </div>
         </div>
         {editing && <PlaylistCreateModal playlist={playlist} close={() => setEditing(false)} />}

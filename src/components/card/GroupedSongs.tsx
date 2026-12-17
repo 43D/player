@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { usePageFilter } from "../../services/preferences";
+import { filters, type Filters } from "../../services/settings";
 import { Link } from "react-router-dom";
 import SongCardList, { type SongListProps } from "./SongCardList";
 import type { JsonSong } from "../../services/infra/AniSong/iAniSongApi";
 
-type Group = "All" | "Song Name" | "Anime Name" | "Type" | "Artist Name";
+type Page = "anime" | "season" | "search" | "artist" | "playlist";
+type Group = Filters[Page];
 type Bucket = { label: string; url?: string; songs: JsonSong[] };
 
 function grouped(songs: JsonSong[], by: Group) {
@@ -29,13 +31,13 @@ function grouped(songs: JsonSong[], by: Group) {
     return [...groups.entries()].sort(([, a], [, b]) => a.label.localeCompare(b.label));
 }
 
-export default function GroupedSongs({ songList, remove, context }: SongListProps & { context?: "anime" | "season" }) {
-    const [group, setGroup] = useState<Group>(context === "season" ? "Anime Name" : "All");
+export default function GroupedSongs({ songList, remove, context }: SongListProps & { context: Page }) {
+    const [group, setGroup] = usePageFilter(context);
     if (!songList.length) return <p className="text-body-secondary py-3">No songs found.</p>;
-    const options: Group[] = ["All", "Song Name", context === "anime" ? "Type" : "Anime Name", "Artist Name"];
     return <>
-        <div className="d-flex gap-1 flex-wrap mb-3" aria-label="Group by" role="group">
-            {options.map(label => <button key={label} className="btn btn-sm btn-outline-secondary"
+        <div className="filter-row mb-3" aria-label="Group by" role="group">
+            <span>Group by</span>
+            {filters[context].map(label => <button key={label} className="filter-chip"
                 aria-pressed={group === label} onClick={() => setGroup(label)}>{label}</button>)}
         </div>
         {grouped(songList, group).map(([key, bucket]) => <div key={key} className="mb-3">

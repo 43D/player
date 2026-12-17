@@ -63,6 +63,6 @@ export default function PlaylistImportModal({ playlists, close }: { playlists: P
             </fieldset>}
         </>}
         {error && <p className="text-danger" role="alert">{error}</p>}
-        <button className="btn btn-success" onClick={restore} disabled={busy || !backup}>{busy ? "Please wait…" : "Import"}</button>
+        <button className="btn btn-accent" onClick={restore} disabled={busy || !backup}>{busy ? "Please wait…" : "Import"}</button>
     </Dialog>;
 }

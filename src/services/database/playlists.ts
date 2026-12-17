@@ -2,18 +2,22 @@ import { db, library } from "./useDexieDB";
 import { coverUrl, importPlan, titleKey, type Backup, type ImportMode } from "./backup";
 import type { PlaylistType } from "./DexieDB";
 
-export function savePlaylist(name: string, cover: string, id?: number) {
+export function savePlaylist(name: string, cover: string, id?: number, source?: { title: string; ids: number[] }) {
     return db.transaction("rw", db.playlists, async () => {
         const title = name.trim();
         if (!title) throw new Error("Enter a playlist name.");
         const thumbnail = coverUrl(cover);
+        if (!id && source && title === source.title) {
+            const plan = importPlan({ title, thumbnail, songsCollections: source.ids }, await db.playlists.toArray(), "create");
+            return db.playlists.add(plan);
+        }
         const collision = await db.playlists.filter(p => p.id !== id && titleKey(p.title) === titleKey(title)).first();
         if (collision) throw new Error("A playlist with this name already exists.");
         if (id) {
             if (!await db.playlists.update(id, { title, thumbnail })) throw new Error("Playlist not found.");
             return id;
         }
-        return library.createPlaylist(title, thumbnail, []);
+        return library.createPlaylist(title, thumbnail, source?.ids ?? []);
     });
 }
 

@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { readConfig, type ConfigData } from "./settings";
+import { useState, useSyncExternalStore } from "react";
+import { readConfig, type ConfigData, type Filters } from "./settings";
 
 function initialConfig() {
     try {
@@ -16,6 +16,7 @@ const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
     const theme = config.theme === "system" ? (systemTheme.matches ? "dark" : "light") : config.theme;
     document.documentElement.dataset.bsTheme = theme;
+    document.documentElement.dataset.accent = config.accent;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#212529" : "#ffffff");
 }
 
@@ -37,6 +38,14 @@ function subscribe(listener: () => void) {
 
 export const getConfig = () => config;
 export const useConfig = () => useSyncExternalStore(subscribe, getConfig);
+
+// Page choices are temporary. Changing a default also updates the open page.
+export function usePageFilter<K extends keyof Filters>(page: K) {
+    const initial = useConfig().filters[page];
+    const [choice, setChoice] = useState({ initial, value: initial });
+    if (choice.initial !== initial) setChoice({ initial, value: initial });
+    return [choice.value, (value: Filters[K]) => setChoice({ initial, value })] as const;
+}
 
 configure({});
 systemTheme.addEventListener("change", applyTheme);

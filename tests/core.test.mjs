@@ -3,6 +3,7 @@ import test from "node:test";
 import { coverUrl, importPlan, parseBackup } from "../src/services/database/backup.ts";
 import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
+import { countPlays, formatTime, localDay, recapRange, recapRows, sortRecap } from "../src/services/recap.ts";
 import { readConfig } from "../src/services/settings.ts";
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
@@ -143,4 +144,75 @@ test("conflicts create a distinct playlist, merge in order or replace the select
     assert.deepEqual(importPlan(backup, existing, "replace", 1), { ...backup, id: 1 });
     assert.throws(() => importPlan(backup, existing, "replace", 2));
     assert.deepEqual(local.songsCollections, [27, 26]);
+});
+
+test("settings restore the original page filters and validate each saved choice", () => {
+    const defaults = readConfig(null, null);
+    assert.equal(defaults.accent, "Green");
+    assert.deepEqual(defaults.filters, {
+        anime: "Type", season: "Anime Name", artist: "All", role: "All",
+        search: "All", playlist: "All", recap: "Most played",
+    });
+    const filters = { anime: "Anime Name", artist: "Song Name", role: "Arranger", season: "All", recap: "Duration" };
+    const saved = readConfig(JSON.stringify({ accent: "Violet", filters }), null);
+    assert.equal(saved.accent, "Violet");
+    assert.deepEqual(saved.filters, { ...defaults.filters, ...filters, anime: "Type" });
+    assert.equal(readConfig('{"accent":"bad"}', null).accent, "Green");
+});
+
+test("the four local seasons partition the selected calendar year", () => {
+    const year = recapRange("Year", 2025);
+    assert.equal(year.label, "2025");
+    let start = year.start;
+    for (const [i, season] of ["Winter", "Spring", "Summer", "Fall"].entries()) {
+        const range = recapRange(season, 2025);
+        assert.equal(range.start, start);
+        assert.equal(range.start, new Date(2025, 3 * i, 1).toISOString());
+        assert.equal(range.label, season + " 2025");
+        start = range.until;
+    }
+    assert.equal(start, year.until);
+    assert.equal(localDay(new Date(start)), "2026-01-01");
+});
+
+test("a custom range includes the whole last local day and rejects invalid dates", () => {
+    const range = recapRange("Custom", 0, "2024-02-29", "2024-02-29");
+    assert.equal(range.start, new Date(2024, 1, 29).toISOString());
+    assert.equal(range.until, new Date(2024, 2, 1).toISOString());
+    assert.equal(recapRange("Custom", 0, "2025-02-29", "2025-03-02"), undefined);
+    assert.equal(recapRange("Custom", 0, "2026-03-02", "2026-03-01"), undefined);
+    assert.equal(recapRange("Custom", 2025, "", "2026-03-01"), undefined);
+    assert.equal(recapRange("Year", 2), undefined);
+});
+
+test("recap counts plays by song and orders each playlist without repeating songs", () => {
+    const events = [2, 1, 2, 2, 3, 1].map((id_rel, i) => ({ id_rel, date: new Date(2026, 0, i + 1).toISOString() }));
+    const totals = countPlays(events.reverse());
+    const songs = [
+        { annSongId: 1, songName: "Bravo", animeENName: "Zulu", songLength: 60 },
+        { annSongId: 2, songName: "Charlie", animeENName: "Alpha", songLength: 30 },
+        { annSongId: 3, songName: "Alpha", animeJPName: "Delta", songLength: 100 },
+    ];
+    const rows = recapRows(songs, totals);
+    assert.deepEqual(rows.map(row => row.count), [2, 3, 1]);
+    assert.deepEqual(rows.map(row => row.seconds), [120, 90, 100]);
+    for (const [order, expected] of [
+        ["Most played", [2, 1, 3]], ["Anime", [2, 3, 1]], ["Song name", [3, 1, 2]],
+        ["Listening time", [1, 3, 2]], ["Duration", [3, 1, 2]], ["Last played", [1, 3, 2]],
+    ]) {
+        const ids = sortRecap(rows, order).map(row => row.song.annSongId);
+        const planned = importPlan({ title: "Recap", thumbnail: "", songsCollections: ids }, [], "create");
+        assert.deepEqual(planned.songsCollections, expected);
+        assert.deepEqual(sortRecap(rows, order, true).map(row => row.song.annSongId), expected.toReversed());
+    }
+    assert.deepEqual(rows.map(row => row.song.annSongId), [1, 2, 3]);
+});
+
+test("recap allows missing durations and breaks ties by song name", () => {
+    const events = [1, 2].map(id_rel => ({ id_rel, date: "2025-02-10T00:00:00.000Z" }));
+    const rows = recapRows([{ annSongId: 1, songName: "B" }, { annSongId: 2, songName: "A" }], countPlays(events));
+    assert.deepEqual(sortRecap(rows, "Most played").map(row => row.song.annSongId), [2, 1]);
+    assert.equal(rows[0].seconds, 0);
+    assert.equal(formatTime(3660), "1h 1m");
+    assert.deepEqual(sortRecap([], "Duration"), []);
 });

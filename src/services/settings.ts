@@ -1,7 +1,36 @@
 export type Quality = "AQ" | "MQ" | "HQ";
 export type Server = "ANW" | "ANE" | "EU1";
 
+export const accents = ["Green", "Blue", "Violet", "Rose", "Amber", "Teal"] as const;
+const songGroups = ["All", "Song Name", "Anime Name", "Artist Name"] as const;
+export const filters = {
+    anime: ["All", "Song Name", "Type", "Artist Name"],
+    artist: songGroups,
+    role: ["All", "Artist", "Composer", "Arranger"],
+    playlist: songGroups,
+    search: songGroups,
+    season: songGroups,
+    recap: ["Most played", "Anime", "Song name", "Listening time", "Duration", "Last played"],
+} as const;
+
+export type Filters = { [K in keyof typeof filters]: (typeof filters)[K][number] };
+export const defaults: Filters = {
+    anime: "Type", season: "Anime Name", artist: "All", role: "All",
+    search: "All", playlist: "All", recap: "Most played",
+};
+
+function readFilters(raw: unknown): Filters {
+    const saved = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
+    const result = { ...defaults };
+    for (const name of Object.keys(filters) as (keyof Filters)[]) {
+        if (filters[name].some(option => option === saved[name])) Object.assign(result, { [name]: saved[name] });
+    }
+    return result;
+}
+
 export interface ConfigData {
+    accent: (typeof accents)[number];
+    filters: Filters;
     theme: "dark" | "light" | "system";
     volume: number;
     stremingQuality: Quality;
@@ -37,6 +66,8 @@ export function readConfig(raw: string | null, legacy: string | null): ConfigDat
     const server = String(old.server);
     const quality = String(old.streaming);
     return {
+        accent: accents.find(color => color === now.accent) ?? "Green",
+        filters: readFilters(now.filters),
         theme: theme === "light" || theme === "system" ? theme : "dark",
         volume: Math.round(Math.max(0, Math.min(100, volume))),
         server: now.server === "ANW" || now.server === "EU1" || now.server === "ANE"

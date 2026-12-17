@@ -1,3 +1,4 @@
+import CreatePlaylistButton from "./CreatePlaylistButton";
 import { Link } from "react-router-dom";
 import type { PlaylistTypeWithListenedCount } from "../../services/database/useDexieDB";
 import { deletePlaylist } from "../../services/database/playlists";
@@ -12,16 +13,16 @@ export function Cover({ url }: { url: string }) {
 }
 
 export default function PlaylistCards({ playlists, compact = false }: { playlists: PlaylistTypeWithListenedCount[]; compact?: boolean }) {
-    if (!playlists.length) return <p className="text-body-secondary">No playlists yet. <Link to="/playlist">Create your first playlist</Link></p>;
+    if (!playlists.length) return <p className="text-body-secondary">No playlists yet. <CreatePlaylistButton link label="Create your first playlist" /></p>;
     return <div className="playlist-grid">
         {playlists.map(playlist => <article key={playlist.id}>
             <Link className="text-decoration-none text-body" to={"/playlist/" + playlist.id}>
                 <Cover url={playlist.thumbnail} />
                 <h3 className="h6 text-truncate mt-2 mb-1" title={playlist.title}>{playlist.title}</h3>
             </Link>
-            <small className="text-body-secondary">{playlist.songsCollections.length} songs · {playlist.listenedCount} plays</small>
+            <small className="text-body-secondary">{playlist.songsCollections.length} {playlist.songsCollections.length === 1 ? "song" : "songs"} · {playlist.listenedCount} {playlist.listenedCount === 1 ? "play" : "plays"}</small>
             <div className="d-flex mt-2 gap-1">
-                <button className="btn btn-sm btn-success flex-fill" disabled={!playlist.songsCollections.length}
+                <button className="btn btn-sm btn-accent flex-fill" disabled={!playlist.songsCollections.length}
                     onClick={() => player.playCollection(playlist.songsCollections, playlist.id)}>Play</button>
                 <Link className="btn btn-sm btn-outline-secondary flex-fill" to={"/playlist/" + playlist.id}>Show</Link>
                 {!compact && <button className="btn btn-sm btn-outline-danger" title="Delete playlist" aria-label={"Delete " + playlist.title}

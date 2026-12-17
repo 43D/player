@@ -8,6 +8,7 @@ export function MenuLinks({ mobile = false }: { mobile?: boolean }) {
             ["/", "house-door", "Home"],
             ["/playlist", "music-note-list", "Playlist"],
             ["/season", "calendar", "Season"],
+            ["/recap", "bar-chart-line", "Recap"],
             ["/about", "info-circle", "About"],
         ].map(([url, icon, title]) =>
             <NavLink key={url} className="nav-link px-2" to={url}

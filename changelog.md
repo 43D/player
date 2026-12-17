@@ -8,7 +8,11 @@
 * Fix search URLs, artist role filters, anime profiles without songs and shareable season URLs.
 * Replace local season files with API requests. Retire local catalog pages and temporary promotions.
 * Migrate legacy preferences and add light, dark and system themes, optional Discovery and playlists on Home.
-* Keep Recap, database migration and publication on hold during testing.
+* Add yearly, seasonal and custom Recaps with local play counts, estimated time and sortable songs.
+* Create playlists directly from a Recap, the queue or a song. Use Bootstrap for playlist dialogs.
+* Add six accent colors and per-page filter defaults. Distinguish tabs, filters and actions.
+* Debounce season changes, fit video between the toolbars and proxy ANN XML through Vite during development.
+* Keep database migration and publication on hold during testing.
 
 ## (13/01/2025)
 * Update links AMQ

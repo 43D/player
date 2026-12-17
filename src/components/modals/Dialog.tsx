@@ -1,18 +1,34 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import Modal from "bootstrap/js/dist/modal";
 
 export default function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-    const element = useRef<HTMLDialogElement>(null);
-    useEffect(() => {
-        const dialog = element.current!;
-        dialog.showModal();
-        return () => dialog.close();
+    const element = useRef<HTMLDivElement>(null);
+    const onHidden = useEffectEvent(close);
+    useLayoutEffect(() => {
+        const node = element.current!;
+        const opener = document.activeElement;
+        const modal = new Modal(node);
+        const hidden = () => onHidden();
+        node.addEventListener("hidden.bs.modal", hidden);
+        modal.show();
+        node.querySelector<HTMLElement>("input:not([type=file]), select")?.focus();
+        return () => {
+            node.removeEventListener("hidden.bs.modal", hidden);
+            modal.hide();
+            modal.dispose();
+            if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+        };
     }, []);
-    return <dialog ref={element} className="bg-body text-body shadow rounded-3 p-4 border" aria-label={title}
-        onCancel={event => { event.preventDefault(); close(); }}>
-        <div className="d-flex mb-3 align-items-center gap-3">
-            <h2 className="h5 m-0 me-auto">{title}</h2>
-            <button className="btn-close" aria-label="Close" onClick={close} />
+    return createPortal(<div ref={element} className="modal" tabIndex={-1} aria-label={title}>
+        <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div className="modal-content">
+                <div className="modal-header">
+                    <h2 className="modal-title h5">{title}</h2>
+                    <button type="button" className="btn-close" aria-label="Close" onClick={close} />
+                </div>
+                <div className="modal-body">{children}</div>
+            </div>
         </div>
-        {children}
-    </dialog>;
+    </div>, document.body);
 }

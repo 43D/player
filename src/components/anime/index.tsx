@@ -64,8 +64,10 @@ function Anime({ id }: { id: number }) {
 
     return <>
         <PageHeader title={name} subtitle={subtitle} share songs={songs}>
-            <button className="btn btn-sm btn-outline-secondary" aria-pressed={!showInfo} disabled={!songs.length} onClick={() => setInformation(false)}>Song List</button>
-            <button className="btn btn-sm btn-outline-secondary" aria-pressed={showInfo} onClick={() => setInformation(true)}>Information</button>
+            <div className="section-tabs" role="group" aria-label="Anime view">
+                <button aria-pressed={!showInfo} disabled={!songs.length} onClick={() => setInformation(false)}>Song List</button>
+                <button aria-pressed={showInfo} onClick={() => setInformation(true)}>Information</button>
+            </div>
         </PageHeader>
         <RequestStatus query={tracks} />
         {tracks.data?.length === 0 && <p className="text-body-secondary">No songs found for this anime.</p>}

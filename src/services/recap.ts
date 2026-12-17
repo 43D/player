@@ -19,7 +19,7 @@ function parseDay(value: string) {
 }
 
 // User input is inclusive in local calendar days. IndexedDB stores UTC timestamps.
-export function recapRange(period: Period, year: number, from = "", to = "") {
+export function recapRange(period: Period, year: number, from = "", to = "", locale = "en") {
     let start: Date, until: Date, label: string;
     if (period === "Custom") {
         const first = parseDay(from);
@@ -35,7 +35,7 @@ export function recapRange(period: Period, year: number, from = "", to = "") {
         until = new Date(year, month + (period === "Year" ? 12 : 3), 1);
         label = period === "Year" ? String(year) : period + " " + year;
     }
-    const dates = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" });
+    const dates = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", year: "numeric" });
     const caption = dates.formatRange(start, new Date(until.getTime() - 1));
     return { start: start.toISOString(), until: until.toISOString(), label, caption };
 }
@@ -63,26 +63,67 @@ export function recapRows(songs: JsonSong[], totals: ReturnType<typeof countPlay
 }
 
 type Row = ReturnType<typeof recapRows>[number];
-const alphabetical = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+type Order = Filters["recap"];
+type Group = { key: string; label?: string; url?: string; rows: Row[]; offset: number };
 
-export function sortRecap(rows: Row[], order: Filters["recap"], reversed = false) {
-    return rows.slice().sort((a, b) => {
-        const name = alphabetical.compare(a.song.songName, b.song.songName);
+function heading({ song, anime }: Row, order: "Anime" | "Artist" | "Composer") {
+    if (order === "Anime") {
+        const key = song.annId ? String(song.annId) : "title:" + anime;
+        return { key, label: anime, url: song.annId ? "/anime/" + song.annId : undefined };
+    }
+
+    // Keep collaborations together so each song appears once in playback and exports.
+    const people = (order === "Artist" ? song.artists : song.composers) ?? [];
+    const credit = order === "Artist" ? song.songArtist : song.songComposer;
+    const label = credit?.trim() || people.map(person => person.names?.[0]).filter(Boolean).join(", ");
+    const ids = people.map(person => person.id).filter(Boolean);
+    const key = ids.length ? "ids:" + ids.sort((a, b) => a - b).join(",") : "credit:" + label;
+    const url = people.length === 1 && people[0].id ? "/artist/" + people[0].id : undefined;
+    return { key, label, url };
+}
+
+export function recapGroups(rows: Row[], order: Order, reversed = false, locale = "en"): Group[] {
+    const { compare } = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+    const direction = reversed ? -1 : 1;
+    const byName = (a: Row, b: Row) => compare(a.song.songName, b.song.songName) || a.song.annSongId - b.song.annSongId;
+    if (order === "Anime" || order === "Artist" || order === "Composer") {
+        const buckets = new Map<string, Group>();
+        for (const row of rows) {
+            const info = heading(row, order);
+            if (!buckets.has(info.key)) buckets.set(info.key, { ...info, rows: [], offset: 0 });
+            buckets.get(info.key)!.rows.push(row);
+        }
+        const groups = [...buckets.values()].sort((a, b) =>
+            Number(!a.label) - Number(!b.label) || direction * (compare(a.label ?? "", b.label ?? "") || compare(a.key, b.key)));
+        let offset = 0;
+        for (const group of groups) {
+            group.rows.sort(byName);
+            group.offset = offset;
+            offset += group.rows.length;
+        }
+        return groups;
+    }
+
+    const sorted = rows.slice().sort((a, b) => {
         let primary: number;
         switch (order) {
-            case "Anime": primary = alphabetical.compare(a.anime, b.anime); break;
-            case "Song name": primary = name; break;
+            case "Song name": primary = compare(a.song.songName, b.song.songName); break;
             case "Listening time": primary = b.seconds - a.seconds; break;
             case "Duration": primary = b.duration - a.duration; break;
             case "Last played": primary = b.last.localeCompare(a.last); break;
             default: primary = b.count - a.count;
         }
-        return (reversed ? -primary : primary) || name || a.song.annSongId - b.song.annSongId;
+        return direction * primary || byName(a, b);
     });
+    return [{ key: "all", rows: sorted, offset: 0 }];
 }
 
-export function topTen(rows: Row[]) {
-    return sortRecap(rows, "Most played").slice(0, 10);
+export function sortRecap(rows: Row[], order: Order, reversed = false, locale = "en") {
+    return recapGroups(rows, order, reversed, locale).flatMap(group => group.rows);
+}
+
+export function topTen(rows: Row[], locale = "en") {
+    return sortRecap(rows, "Most played", false, locale).slice(0, 10);
 }
 
 export function formatTime(seconds: number) {

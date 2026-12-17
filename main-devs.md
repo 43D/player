@@ -13,15 +13,17 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 | 1. Reprodução e fila | O player tenta outras qualidades e servidores quando uma faixa falha. A fila conserva a ordem e a música atual ao recarregar. |
 | 2. Playlists | É possível editar nome e capa, remover faixas, excluir playlists e importar ou exportar backups em JSON. |
 | 3. Controles | Atalhos, Media Session, tela cheia, picture-in-picture e cópia do link da mídia estão conectados ao player. |
-| 4. Perfis, busca e temporadas | Perfis sem músicas exibem informações. O Play All respeita o filtro de artista. A busca aceita caracteres especiais e a temporada acompanha a URL. |
+| 4. Perfis, busca e temporadas | Perfis sem músicas exibem informações. O Play all respeita o filtro de artista. A busca aceita caracteres especiais e a temporada acompanha a URL. |
 | 5. Preferências e interface | As configurações antigas são convertidas. A Home voltou a mostrar playlists e ganhou opções de tema, títulos e Discovery. A navegação móvel foi corrigida. |
 
 ### Atualizações após as cinco etapas
 
+- **Configurações → Idioma** permite alternar entre português, inglês e espanhol sem recarregar a página ou interromper o áudio. Na primeira visita sem idioma salvo, o player usa o primeiro idioma compatível da lista do navegador. Se não houver nenhum, usa inglês. A preferência fica em `configs.language`.
+- Os textos da interface ficam em [inglês](./src/i18n/en.ts), [português](./src/i18n/pt.ts) e [espanhol](./src/i18n/es.ts). As opções dos filtros e os nomes das temporadas mantêm seus valores originais nas configurações, URLs e consultas. Títulos, créditos, sinopses e nomes de playlists preservam o conteúdo original.
 - **Recap** entrou no menu. A página permite criar playlists pela ordem do resumo, conforme a seção 2.9.
 - **Settings** oferece seis cores de destaque, independentes do tema claro, escuro ou do sistema. Ações principais usam fundo sólido, abas usam sublinhado e filtros usam botões arredondados.
 - **Default filters** define os agrupamentos por página, a função no perfil de artista e a ordenação do Recap. **Reset filters** restaura os padrões da refatoração. Anime abre em **Type**, Season em **Anime Name**, Recap em **Most played** e os demais em **All**.
-- A janela **Create Playlist** usa o mesmo mecanismo Bootstrap das configurações. O atalho **Create your first playlist** abre o formulário na Home e na página de playlists. Também é possível criar diretamente pelo menu de uma faixa ou usar **Save as playlist** na fila. A ordem da fila é preservada e as faixas ausentes são sinalizadas e excluídas da cópia.
+- A janela **Create playlist** usa o mesmo mecanismo Bootstrap das configurações. O atalho **Create your first playlist** abre o formulário na Home e na página de playlists. Também é possível criar diretamente pelo menu de uma faixa ou usar **Save as playlist** na fila. A ordem da fila é preservada e as faixas ausentes são sinalizadas e excluídas da cópia.
 - O painel de vídeo ocupa a área entre o menu e os controles. Ao fechá-lo, a página volta a permitir rolagem.
 - No desenvolvimento, o [Vite](./vite.config.ts) encaminha as consultas XML da ANN por `/player/ann-api` na mesma origem, inclusive ao acessar o servidor por túnel. O build estático mantém o acesso direto ao CDN. O Discord continua usando a rota própria `/ann`.
 
@@ -56,7 +58,7 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 
 - [x] **Corrigir o build.** Removido o ponto e vírgula isolado em [index.css](./src/styles/index.css). A importação de [Season](./src/components/Season/index.tsx) nas [rotas](./src/route/RoutesApp.tsx) usa a mesma capitalização registrada no Git.
 - [x] **Migrar as preferências na mesma origem.** A [inicialização](./src/services/preferences.ts) lê `config` e `configs`, preserva as escolhas válidas da versão nova e aplica os [valores padrão](./src/services/settings.ts) quando necessário.
-- [x] **Proteger a limpeza de dados.** [Clean Data](./src/components/modals/ConfigsModal.tsx) pede confirmação, aguarda a exclusão do banco `ASP` e remove apenas as chaves `config`, `configs` e `bottomMenuHeight` antes de recarregar.
+- [x] **Proteger a limpeza de dados.** [Clear data](./src/components/modals/ConfigsModal.tsx) pede confirmação, aguarda a exclusão do banco `ASP` e remove apenas as chaves `config`, `configs` e `bottomMenuHeight` antes de recarregar.
 
 | Preferência | Valor antigo | Valor em `devs` |
 |---|---|---|
@@ -97,6 +99,7 @@ As [rotas atuais](./src/route/RoutesApp.tsx) mantêm os perfis individuais. A ta
 ### 2.3. Fila de reprodução
 
 - [x] A [fila](./src/components/player/QueueList.tsx) exibe posição, faixa, artista e anime. Destaca a faixa atual e permite escolher outra posição, remover músicas e abrir o perfil do anime.
+- [x] **Adicionar à playlist** abre o formulário para a faixa escolhida, inclusive a que está tocando. A janela permite escolher uma playlist ou criar uma nova. **Fechar fila** volta para a página sem remover faixas.
 - [x] **Play next** move uma faixa já presente para depois da atual sem duplicá-la. **Clear queue** esvazia a fila.
 - [x] Ao mudar de página, a [interface](./src/template/MainTemplate.tsx) fecha o painel de fila ou vídeo e mantém a reprodução.
 
@@ -135,7 +138,7 @@ Em caso de nome repetido, **Create under another name** cria uma cópia com sufi
 - [x] O [perfil do anime](./src/components/anime/index.tsx) abre a ficha automaticamente quando não há faixas. Usa dados da Anime News Network (ANN) e consulta o Jikan quando há um ID do MyAnimeList (MAL). A busca por nome e ano da [versão anterior](https://github.com/43D/player/blob/b27a770/src/components/Anime.tsx#L52-L112) ficou de fora.
 - [x] As [obras relacionadas](./src/components/anime/AnimeInformation.tsx) permanecem separadas em anteriores e próximas, inclusive quando não têm músicas. Mangás identificados abrem na ANN. Quando a API não retorna o nome, a interface exibe o ID.
 - [x] O perfil atualiza o título da aba, a descrição e os metadados de Open Graph e Twitter. O cabeçalho mostra temporada e ano quando disponíveis.
-- [x] As listas completas de anime e artista aparecem em ordem alfabética. No [perfil do artista](./src/components/artist/index.tsx), **Play All** respeita os filtros de intérprete, compositor e arranjador. Os créditos incluem links para integrantes dos grupos.
+- [x] As listas completas de anime e artista aparecem em ordem alfabética. No [perfil do artista](./src/components/artist/index.tsx), **Play all** respeita os filtros de intérprete, compositor e arranjador. Os créditos incluem links para integrantes dos grupos.
 - [x] A [busca](./src/components/modals/SearchModal.tsx) preserva `/`, `?` e `#` na URL e sincroniza o campo com a rota. Os [agrupamentos](./src/components/card/GroupedSongs.tsx) distinguem animes de mesmo título pelo ID e tratam faixas sem artista principal.
 - [x] A interface distingue carregamento, erro com opção de tentar novamente e lista vazia. Respostas atrasadas de outra rota deixam de substituir o perfil atual.
 
@@ -143,7 +146,7 @@ Em caso de nome repetido, **Create under another name** cria uma cópia com sufi
 
 - [x] A [consulta de temporadas](./src/services/infra/AniSong/AniSongApi.tsx) usa `/season_request` com ano e estação. A navegação foi testada após a remoção dos JSON locais.
 - [x] A [página Season](./src/components/Season/index.tsx) grava a seleção na URL, inclusive ao abrir a estação atual. Voltar, avançar e compartilhar usam essa seleção. Anos fora do intervalo de 1900 a 2100 exibem orientação e encerram o carregamento.
-- [x] O ano e a estação aguardam 450 ms após a última alteração antes de atualizar a URL e consultar a API. Voltar à seleção original durante essa espera evita uma chamada repetida.
+- [x] O ano e a estação aguardam 450 ms após a última alteração antes de atualizar a URL e consultar a API. Voltar à seleção original durante essa espera evita uma chamada repetida. **Compartilhar** permanece visível e desativado enquanto a seleção diverge da URL ou o ano é inválido.
 
 ### 2.9. Recap
 
@@ -160,7 +163,9 @@ O [Recap](./src/components/recap/index.tsx) usa as escutas locais registradas pe
 
 Cada resumo exibe a quantidade de reproduções, as músicas distintas e o tempo estimado. A [estimativa](./src/services/recap.ts) multiplica a duração conhecida de cada faixa pela quantidade de reproduções. O histórico registra o início da faixa e não mede quantos segundos foram ouvidos.
 
-A lista aceita ordenação por quantidade, anime, nome da música, tempo acumulado estimado, duração ou última reprodução. A seta inverte a direção. **Play All** e **Create playlist** usam a ordem exibida, com uma entrada por música. A criação sugere o nome do período e acrescenta um número se o nome sugerido já existir.
+O resumo pode ser ordenado por número de reproduções, anime, artista, compositor, nome da música, tempo acumulado estimado, duração ou última reprodução. As opções **Anime**, **Artista** e **Compositor** separam as músicas em listas com títulos. A seta inverte a ordem dos grupos. As músicas dentro de cada grupo ficam em ordem alfabética. Colaborações usam o crédito conjunto e as faixas sem crédito identificado aparecem no fim.
+
+**Reproduzir tudo** e **Criar playlist** seguem a ordem exibida, com uma entrada por música. A criação sugere o nome do período no idioma atual e acrescenta um número se o nome já existir.
 
 ## 3. Situação dos sete itens do README original
 
@@ -172,7 +177,7 @@ Os sete itens do [README da main](https://github.com/43D/player/blob/b27a770/REA
 | Paginação das mais ouvidas | Concluída | A Home mostra o Top 10 anual e dá acesso à lista completa do período no Recap. |
 | Desativar Discovery | Implementado | A alteração tem efeito imediato e evita a consulta das 50 músicas ao voltar para a Home. |
 | Teclado e navegação | Implementado | Atalhos de reprodução, navegação, avanço e retorno de 5 segundos, vídeo e tela cheia. |
-| Copiar o link da mídia | Implementado | **Get link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade vale para a próxima faixa. |
+| Copiar o link da mídia | Implementado | **Copy media link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade vale para a próxima faixa. |
 | Guardar URLs das capas | Implementado | O player consulta o IndexedDB e busca a capa ausente na ANN mesmo sem visita prévia ao perfil. Usa o logotipo local se a consulta falhar. |
 | Carregamento discreto | Implementado | Indicadores, ações desativadas enquanto faltam dados e nova tentativa após erros. |
 
@@ -207,15 +212,18 @@ Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/ani
 
 ## Testes de regressão
 
-Os [18 testes automatizados](./tests/core.test.mjs) cobrem preferências, filtros, seleção de mídia, relógio, fila, backups, períodos, ordenação do Recap e Top 10 da Home. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
+Os [23 testes automatizados](./tests/core.test.mjs) cobrem preferências, idiomas, filtros, seleção de mídia, relógio, fila, backups, períodos, agrupamento e ordenação do Recap e Top 10 da Home. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
 
 | Cenário | Problema inicial | Resultado após a correção |
 |---|---|---|
+| Adicionar duas faixas pela fila | A fila só permitia salvar a sequência completa. | A faixa atual criou uma playlist. A outra foi adicionada à mesma playlist. Fechar a fila preservou a sequência original. |
+| Trocar o idioma durante a reprodução | A interface só estava disponível em inglês. | O áudio continuou tocando e os filtros foram mantidos. O idioma escolhido persistiu após recarregar. |
+| Ordenar o Recap por compositor e inverter os grupos | Faltavam os agrupamentos por crédito. | A fila e a playlist criada seguiram a sequência das faixas exibidas. |
 | Abrir a fila e navegar para a Home | A fila aparecia vazia e escondia a nova página. | A fila exibiu as faixas e fechou ao navegar. A música continuou tocando. |
 | Recarregar com autoplay desligado | Os IDs voltavam sem uma fonte de mídia. | A faixa voltou em pausa e o botão Play iniciou a reprodução. |
 | Selecionar 480p e tocar a faixa 25 de `/anime/13` | A ausência de MQ gerava uma requisição a `/null` e uma escuta indevida. | O player abriu o arquivo HQ disponível e registrou uma única escuta. |
 | Tocar uma playlist com as faixas 26 e 25 | A página de detalhes invertia a ordem do cartão. | Cartão, detalhes e backup preservaram 26 → 25. |
-| Escolher Composer em `/artist/261` e usar Play All | O filtro mostrava 7 faixas e a fila recebia 79. | A fila recebeu as mesmas 7 faixas exibidas. |
+| Escolher Composer em `/artist/261` e usar Play all | O filtro mostrava 7 faixas e a fila recebia 79. | A fila recebeu as mesmas 7 faixas exibidas. |
 | Buscar `Fate/stay night` | A barra criava um segmento de rota extra e causava erro 404. | A busca abriu os resultados no desktop e na tela móvel. |
 | Navegar de `/anime/13` para `/anime/5358` | A ficha mantinha dados de Cowboy Bebop e consultava relacionados sem IDs. | Namakura Gatana abriu com os dados da ANN e o aviso de que não havia músicas. |
 | Mudar Winter para Spring em `/season/2024/Winter` | O compartilhamento mantinha o link de Winter. | A chamada interceptada incluiu o título e a URL de Spring. Voltar restaurou a seleção anterior. |

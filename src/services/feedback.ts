@@ -1,3 +1,4 @@
+import { getMessages } from "../i18n/index.ts";
 export function notify(message: string) {
     window.dispatchEvent(new CustomEvent("playerNotice", { detail: message }));
 }
@@ -5,9 +6,9 @@ export function notify(message: string) {
 export async function copyLink(url: string) {
     try {
         await navigator.clipboard.writeText(url);
-        notify("Link copied.");
+        notify(getMessages().copied);
     } catch {
-        window.prompt("Copy this link", url);
+        window.prompt(getMessages().copyLink, url);
     }
 }
 

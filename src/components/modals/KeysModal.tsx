@@ -1,20 +1,22 @@
-const shortcuts = [
-    ["Space", "Play or pause"], ["M", "Mute or restore sound"],
-    ["↑ / ↓", "Adjust volume by 5%"], ["← / →", "Seek by 5 seconds"],
-    [", / <", "Previous track"], [". / >", "Next track"],
-    ["V", "Show or hide video"], ["P", "Picture in picture"], ["F", "Full screen"],
-    ["Q", "Show or hide queue"], ["L", "Loop queue"], ["S", "Shuffle queue"],
-    ["Z", "Copy active media link"], ["X", "Open anime"], ["C", "Open main artist"],
-    ["E", "Audio only"], ["R", "480p video"], ["T", "720p video"],
-];
+import { useMessages } from "../../services/preferences";
 
 export default function KeysModal() {
+    const t = useMessages();
+    const shortcuts = [
+        [t.space, t.playPause], ["M", t.toggleMute],
+        ["↑ / ↓", t.adjustVolume], ["← / →", t.seekSeconds],
+        [", / <", t.prevTrack], [". / >", t.nextTrack],
+        ["V", t.toggleVideo], ["P", t.pip], ["F", t.fullscreen],
+        ["Q", t.toggleQueue], ["L", t.loop], ["S", t.shuffleQueue],
+        ["Z", t.copyActive], ["X", t.openAnime], ["C", t.openArtist],
+        ["E", t.audioOnly], ["R", t.video480], ["T", t.video720],
+    ];
     return <div className="modal fade" id="keyboardModal" tabIndex={-1} aria-labelledby="keyboard-title">
         <div className="modal-dialog modal-lg modal-dialog-scrollable">
             <div className="modal-content">
                 <div className="modal-header">
-                    <h2 className="modal-title fs-5" id="keyboard-title">Keyboard shortcuts</h2>
-                    <button className="btn-close" data-bs-dismiss="modal" aria-label="Close" />
+                    <h2 className="modal-title fs-5" id="keyboard-title">{t.shortcuts}</h2>
+                    <button className="btn-close" data-bs-dismiss="modal" aria-label={t.close} />
                 </div>
                 <div className="modal-body">
                     <div className="row g-3">
@@ -22,7 +24,7 @@ export default function KeysModal() {
                             <kbd className="me-2">{key}</kbd>{label}
                         </div>)}
                     </div>
-                    <p className="small text-body-secondary mt-3 mb-0">Quality changes apply to the next track. Shortcuts are paused while typing or using a dialog.</p>
+                    <p className="small text-body-secondary mt-3 mb-0">{t.shortcutsHint}</p>
                 </div>
             </div>
         </div>

@@ -1,6 +1,8 @@
+import { seasonText } from "../../i18n";
+import { Link } from "react-router-dom";
 import { useState } from "react";
-import { formatTime, localDay, periods, recapRange, sortRecap, type Period } from "../../services/recap";
-import { usePageFilter } from "../../services/preferences";
+import { formatTime, localDay, periods, recapRange, recapGroups, type Period } from "../../services/recap";
+import { usePageFilter, useMessages } from "../../services/preferences";
 import { filters } from "../../services/settings";
 import { useRecap } from "../../services/useRecap";
 import PageHeader from "../PageHeader";
@@ -9,6 +11,7 @@ import SongCardList from "../card/SongCardList";
 import CreatePlaylistButton from "../playlist/CreatePlaylistButton";
 
 export default function RecapIndex() {
+    const t = useMessages();
     const [today] = useState(() => new Date());
     const [period, setPeriod] = useState<Period>("Year");
     const [year, setYear] = useState(String(today.getFullYear()));
@@ -17,60 +20,65 @@ export default function RecapIndex() {
     const [order, setOrder] = usePageFilter("recap");
     const [reverseOrder, setReverseOrder] = useState<typeof order>();
     const reversed = reverseOrder === order;
-    const range = recapRange(period, Number(year), from, to);
+    const range = recapRange(period, Number(year), from, to, t.locale);
     const query = useRecap(range);
     const summary = query.data;
-    const rows = sortRecap(summary?.rows ?? [], order, reversed);
-    const songs = rows.map(row => row.song);
-    const ascending = (order === "Anime" || order === "Song name") !== reversed;
-    const title = range ? "Recap · " + range.label : "Recap";
+    const groups = recapGroups(summary?.rows ?? [], order, reversed, t.locale);
+    const songs = groups.flatMap(group => group.rows.map(row => row.song));
+    const ascending = ["Anime", "Artist", "Composer", "Song name"].includes(order) !== reversed;
+    const unknown = order === "Artist" ? t.unknownArtist : order === "Composer" ? t.unknownComposer : t.unknownAnime;
+    const title = range ? t.recap + " · " + seasonText(range.label, t) : t.recap;
 
     return <>
         <PageHeader title={title} subtitle={period === "Custom" ? undefined : range?.caption} songs={songs}>
-            <CreatePlaylistButton label="Create playlist" source={{ title, ids: songs.map(song => song.annSongId) }} />
+            <CreatePlaylistButton source={{ title, ids: songs.map(song => song.annSongId) }} />
         </PageHeader>
         <div className="recap-period">
-            <div className="section-tabs" role="group" aria-label="Recap period">
+            <div className="section-tabs" role="group" aria-label={t.period}>
                 {periods.map(value => <button key={value} aria-pressed={period === value}
-                    onClick={() => setPeriod(value)}>{value}</button>)}
+                    onClick={() => setPeriod(value)}>{t[value]}</button>)}
             </div>
             {period === "Custom" ? <div className="d-flex flex-wrap gap-2">
-                <label className="small">From<input type="date" className="form-control form-control-sm" value={from}
+                <label className="small">{t.from}<input type="date" className="form-control form-control-sm" value={from}
                     onChange={event => setFrom(event.target.value)} /></label>
-                <label className="small">Through<input type="date" className="form-control form-control-sm" value={to}
+                <label className="small">{t.through}<input type="date" className="form-control form-control-sm" value={to}
                     onChange={event => setTo(event.target.value)} /></label>
-            </div> : <input type="number" className="form-control form-control-sm" aria-label="Recap year"
+            </div> : <input type="number" className="form-control form-control-sm" aria-label={t.recapYear}
                 min={1900} max={9998} value={year} onChange={event => setYear(event.target.value)} />}
         </div>
         {!range && <p role="alert" className="text-danger">{period === "Custom"
-            ? "Choose a start date and an end date on or after it." : "Enter a year between 1900 and 9998."}</p>}
+            ? t.invalidDates : t.invalidRecapYear}</p>}
         <RequestStatus query={query} />
         {summary && <>
             <dl className="recap-stats">
-                <div><dt>Plays</dt><dd>{summary.plays}</dd></div>
-                <div><dt>Songs</dt><dd>{summary.rows.length + summary.missing}</dd></div>
-                <div><dt>Estimated time</dt><dd>{formatTime(summary.seconds)}</dd></div>
+                <div><dt>{t.plays}</dt><dd>{summary.plays}</dd></div>
+                <div><dt>{t.songs}</dt><dd>{summary.rows.length + summary.missing}</dd></div>
+                <div><dt>{t.estimated}</dt><dd>{formatTime(summary.seconds)}</dd></div>
             </dl>
-            {summary.plays === 0 ? <p className="text-body-secondary">No plays recorded on this device for this period.</p> :
-                <p className="small text-body-secondary">Based on local play dates. Estimated time counts the full duration of each play when known.</p>}
-            {summary.missing > 0 && <p className="alert alert-warning">{summary.missing} unavailable songs excluded from the list and playlist.</p>}
-            {rows.length > 0 && <>
-                <div className="filter-row mb-3" role="group" aria-label="Sort by">
-                    <span>Sort by</span>
+            {summary.plays === 0 ? <p className="text-body-secondary">{t.noPlays}</p> :
+                <p className="small text-body-secondary">{t.estimateHint}</p>}
+            {summary.missing > 0 && <p className="alert alert-warning">{t.missingCount(summary.missing)} {t.excluded}</p>}
+            {songs.length > 0 && <>
+                <div className="filter-row mb-3" role="group" aria-label={t.sortBy}>
+                    <span>{t.sortBy}</span>
                     {filters.recap.map(key => <button className="filter-chip" key={key} aria-pressed={order === key}
-                        onClick={() => { setOrder(key); setReverseOrder(undefined); }}>{key}</button>)}
-                    <button className="btn btn-sm btn-outline-secondary" aria-label="Reverse order"
-                        title={ascending ? "Ascending" : "Descending"} onClick={() => setReverseOrder(reversed ? undefined : order)}>
+                        onClick={() => { setOrder(key); setReverseOrder(undefined); }}>{t[key]}</button>)}
+                    <button className="btn btn-sm btn-outline-secondary" aria-label={t.reverse}
+                        title={ascending ? t.ascending : t.descending} onClick={() => setReverseOrder(reversed ? undefined : order)}>
                         <i aria-hidden="true" className={ascending ? "bi bi-sort-up" : "bi bi-sort-down"} />
                     </button>
                 </div>
-                <SongCardList songList={songs} details={index => {
-                    const row = rows[index];
-                    const value = row.count + (row.count === 1 ? " play" : " plays");
-                    const time = row.duration ? formatTime(row.seconds) : "";
-                    const last = order === "Last played" ? new Date(row.last).toLocaleString() : "";
-                    return ["#" + (index + 1), value, time, last, row.anime].filter(Boolean).join(" · ");
-                }} />
+                {groups.map(group => <div key={group.key} className="mb-3">
+                    {group.label !== undefined && <h3 className="h6">{group.url
+                        ? <Link to={group.url} className="link-body-emphasis">{group.label || unknown}</Link>
+                        : group.label || unknown}</h3>}
+                    <SongCardList songList={group.rows.map(row => row.song)} details={index => {
+                        const row = group.rows[index];
+                        const time = row.duration ? formatTime(row.seconds) : "";
+                        const last = order === "Last played" ? new Date(row.last).toLocaleString(t.locale) : "";
+                        return ["#" + (group.offset + index + 1), t.playCount(row.count), time, last, row.anime].filter(Boolean).join(" · ");
+                    }} />
+                </div>)}
             </>}
         </>}
     </>;

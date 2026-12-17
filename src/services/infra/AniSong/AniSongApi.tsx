@@ -1,3 +1,4 @@
+import { RequestError } from "../RequestError";
 import type { iAniSongApi, JsonSong, SeasonType } from "./iAniSongApi";
 
 export const AniSongApi = (): iAniSongApi => {
@@ -14,11 +15,11 @@ export const AniSongApi = (): iAniSongApi => {
             body: JSON.stringify(payload),
             signal: AbortSignal.timeout(20000),
         });
-        if (!response.ok) throw new Error("AniSong Database is unavailable.");
+        if (!response.ok) throw new RequestError("databaseDown");
         const songs: JsonSong[] = await response.json();
         if (!Array.isArray(songs) || songs.some(song => !Number.isSafeInteger(song?.annSongId)
             || song.annSongId <= 0 || typeof song.songName !== "string")) {
-            throw new Error("Invalid song list.");
+            throw new RequestError("invalidList");
         }
         for (const song of songs) {
             song.artists ??= [];

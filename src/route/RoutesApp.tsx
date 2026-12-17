@@ -1,3 +1,4 @@
+import { useMessages } from "../services/preferences";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import MainIndex from "../components";
@@ -13,7 +14,8 @@ const PlaylistIndex = lazy(() => import("../components/playlist"));
 const PlaylistEditIndex = lazy(() => import("../components/playlist/playlist-edit"));
 
 export default function RoutesApp() {
-    return <Suspense fallback={<p className="text-center p-3" role="status">Loading…</p>}>
+    const t = useMessages();
+    return <Suspense fallback={<p className="text-center p-3" role="status">{t.loading}</p>}>
         <Routes>
             <Route path="/" element={<MainIndex />} />
             <Route path="/recap" element={<RecapIndex />} />

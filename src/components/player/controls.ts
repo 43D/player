@@ -1,3 +1,4 @@
+import { getMessages } from "../../i18n/index.ts";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { player } from "../../services/player";
@@ -20,7 +21,8 @@ export function mute() {
 
 export function setQuality(quality: Quality) {
     configure({ stremingQuality: quality });
-    notify("Next track · " + { AQ: "Audio", MQ: "480p", HQ: "720p" }[quality]);
+    const t = getMessages();
+    notify(t.nextTrack + " · " + { AQ: t.audio, MQ: "480p", HQ: "720p" }[quality]);
 }
 
 export const toggleLoop = () => configure({ loop: !getConfig().loop });

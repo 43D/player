@@ -1,3 +1,4 @@
+import { RequestError } from "../RequestError";
 import type { iJikanApi } from "./iJikanApi";
 
 export const JikanApi = (): iJikanApi => {
@@ -10,7 +11,7 @@ export const JikanApi = (): iJikanApi => {
     const fetchApi = async (url: string, requestOptions: RequestInit) => {
         const response = await fetch(url, { ...requestOptions, signal: AbortSignal.timeout(20000) });
         if (!response.ok)
-            throw new Error("Jikan is unavailable.");
+            throw new RequestError("jikanDown");
 
         const resultText = await response.text();
         const result = JSON.parse(resultText);

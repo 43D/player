@@ -1,3 +1,4 @@
+import { RequestError } from "../RequestError";
 import type { AnimeAnnDataType, iAnnApi } from "./iAnnApi";
 
 const pending = new Map<number, Promise<AnimeAnnDataType>>();
@@ -29,7 +30,7 @@ export const AnnApi = (): iAnnApi => {
             return "";
         };
 
-        if (!animeInfomation.querySelector("anime")) throw new Error("Anime information unavailable.");
+        if (!animeInfomation.querySelector("anime")) throw new RequestError("animeUnavailable");
         const releaseDateText = getByString('anime > info[type="Vintage"]');
         const nameAnime = getByAttributeString("anime", "name");
         const titles = Array.from(animeInfomation.querySelectorAll('info[type="Main title"], info[type="Alternative title"]')).map(el => el.textContent || "");
@@ -102,11 +103,11 @@ export const AnnApi = (): iAnnApi => {
         try {
             response = await fetch(url, { signal: AbortSignal.timeout(20000) });
         } catch {
-            throw new Error("Could not reach Anime News Network. Check your connection and try again.");
+            throw new RequestError("annNetwork");
         }
-        if (!response.ok) throw new Error("Anime News Network is unavailable.");
+        if (!response.ok) throw new RequestError("annDown");
         const xml = new DOMParser().parseFromString(await response.text(), "application/xml");
-        if (xml.documentElement.localName !== "ann") throw new Error("Invalid response from Anime News Network.");
+        if (xml.documentElement.localName !== "ann") throw new RequestError("annInvalid");
         return xml;
     }
 

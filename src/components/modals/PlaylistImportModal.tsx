@@ -1,3 +1,4 @@
+import { useMessages } from "../../services/preferences";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { parseBackup, titleKey, type Backup, type ImportMode } from "../../services/database/backup";
@@ -6,6 +7,7 @@ import type { PlaylistType } from "../../services/database/DexieDB";
 import Dialog from "./Dialog";
 
 export default function PlaylistImportModal({ playlists, close }: { playlists: PlaylistType[]; close: () => void }) {
+    const t = useMessages();
     const [backup, setBackup] = useState<Backup>();
     const [mode, setMode] = useState<ImportMode>("create");
     const [target, setTarget] = useState<number>();
@@ -24,7 +26,7 @@ export default function PlaylistImportModal({ playlists, close }: { playlists: P
         try {
             setBackup(parseBackup(await file.text()));
         } catch (err) {
-            setError(err instanceof Error && !(err instanceof SyntaxError) ? err.message : "Invalid JSON file.");
+            setError(err instanceof Error && !(err instanceof SyntaxError) ? err.message : t.invalidJson);
         } finally {
             setBusy(false);
         }
@@ -32,37 +34,37 @@ export default function PlaylistImportModal({ playlists, close }: { playlists: P
 
     async function restore() {
         if (!backup) return;
-        if (mode === "replace" && !window.confirm("Replace all songs and the cover in the selected playlist?")) return;
+        if (mode === "replace" && !window.confirm(t.confirmReplace)) return;
         setBusy(true);
         try {
             const id = await importPlaylist(backup, mode, target ?? conflicts[0]?.id);
             close();
             navigate("/playlist/" + id);
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Could not import playlist.");
+            setError(err instanceof Error ? err.message : t.importError);
             setBusy(false);
         }
     }
 
-    return <Dialog title="Import Playlist" close={close}>
-        <input type="file" accept=".json,application/json" aria-label="Playlist JSON file" className="form-control mb-3"
+    return <Dialog title={t.importPlaylist} close={close}>
+        <input type="file" accept=".json,application/json" aria-label={t.playlistJson} className="form-control mb-3"
             onChange={e => load(e.target.files?.[0])} disabled={busy} />
         {backup && <>
-            <p><strong>{backup.playlist.title}</strong> · {backup.songs.length} songs</p>
+            <p><strong>{backup.playlist.title}</strong> · {t.songCount(backup.songs.length)}</p>
             {conflicts.length > 0 && <fieldset className="mb-3">
-                <legend className="fs-6">A playlist with this name already exists.</legend>
-                {conflicts.length > 1 && <select aria-label="Target playlist" className="form-select"
+                <legend className="fs-6">{t.duplicate}</legend>
+                {conflicts.length > 1 && <select aria-label={t.target} className="form-select"
                     value={target ?? conflicts[0].id} onChange={e => setTarget(Number(e.target.value))}>
-                    {conflicts.map(p => <option key={p.id} value={p.id}>#{p.id} · {p.songsCollections.length} songs</option>)}
+                    {conflicts.map(p => <option key={p.id} value={p.id}>#{p.id} · {t.songCount(p.songsCollections.length)}</option>)}
                 </select>}
                 {(["create", "merge", "replace"] as const).map(action =>
                     <label key={action} className="d-block">
                         <input type="radio" name="conflict" value={action} checked={mode === action} onChange={() => setMode(action)} />
-                        {" "}{ { create: "Create under another name", merge: "Merge without duplicates", replace: "Replace playlist" }[action] }
+                        {" "}{ { create: t.rename, merge: t.merge, replace: t.replace }[action] }
                     </label>)}
             </fieldset>}
         </>}
         {error && <p className="text-danger" role="alert">{error}</p>}
-        <button className="btn btn-accent" onClick={restore} disabled={busy || !backup}>{busy ? "Please wait…" : "Import"}</button>
+        <button className="btn btn-accent" onClick={restore} disabled={busy || !backup}>{busy ? t.wait : t.importFile}</button>
     </Dialog>;
 }

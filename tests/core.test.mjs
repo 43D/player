@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { catalog, getMessages, seasonText, setLanguage, songTypeText } from "../src/i18n/index.ts";
 import { coverUrl, importPlan, parseBackup } from "../src/services/database/backup.ts";
 import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
-import { countPlays, formatTime, localDay, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
-import { readConfig } from "../src/services/settings.ts";
+import { countPlays, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
+import { filters, languages, readConfig } from "../src/services/settings.ts";
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
     for (const [server, streaming, host, quality] of [
@@ -229,4 +230,71 @@ test("the homepage shows at most ten available tracks in annual play order", () 
     assert.deepEqual(ids([]), []);
     assert.equal(rows.length, 12);
     assert.equal(rows[0].song.annSongId, 1);
+});
+
+test("first visit detects a supported language and a saved preference takes priority", () => {
+    assert.equal(readConfig(null, null, ["de-DE", "PT-br", "en-US"]).language, "pt");
+    assert.equal(readConfig('{"language":"other"}', null, ["es-MX"]).language, "es");
+    assert.equal(readConfig(null, null, ["ja"]).language, "en");
+    const previous = readConfig('{"language":"es","filters":{"recap":"Composer"}}', null, ["pt-PT"]);
+    assert.equal(previous.language, "es");
+    assert.equal(previous.filters.recap, "Composer");
+    assert.equal(readConfig('{"filters":{"recap":"Artist"}}', null).filters.recap, "Artist");
+});
+
+test("all languages cover the same controls and keep saved filter keys independent", () => {
+    for (const language of languages) {
+        const t = catalog[language];
+        assert.deepEqual(Object.keys(t).sort(), Object.keys(catalog.en).sort());
+        for (const key of Object.values(filters).flat()) assert.ok(t[key].trim());
+        assert.notEqual(t.songCount(1).slice(2), t.songCount(2).slice(2));
+        assert.notEqual(t.playCount(1).slice(2), t.playCount(2).slice(2));
+    }
+    assert.equal(seasonText("spring 2024", catalog.pt), "Primavera 2024");
+    assert.equal(songTypeText("Opening 2", catalog.es), "Apertura 2");
+    assert.equal(songTypeText("Special", catalog.pt), "Special");
+});
+
+test("service validation uses the selected language", () => {
+    try {
+        for (const language of languages) {
+            setLanguage(language);
+            assert.equal(getMessages(), catalog[language]);
+            assert.throws(() => coverUrl("http://example.com"), { message: catalog[language].invalidCover });
+        }
+    } finally {
+        setLanguage("en");
+    }
+});
+
+test("recap groups shared credits once, numbers across lists and keeps unknown credits visible", () => {
+    const a = { id: 22, names: ["Ana"] }, b = { id: 33, names: ["Bia"] };
+    const totals = countPlays([1, 2, 3, 4].map(id_rel => ({ id_rel, date: "2025-01-01" })));
+    const rows = recapRows([
+        { annSongId: 1, songName: "Zulu", artists: [b], composers: [a, b] },
+        { annSongId: 2, songName: "Beta", songArtist: "Aria", songComposer: "Leo" },
+        { annSongId: 3, songName: "Alpha", artists: [b], composers: [b, a] },
+        { annSongId: 4, songName: "Delta", songArtist: "Aria" },
+    ], totals);
+    const artists = recapGroups(rows, "Artist");
+    assert.deepEqual(artists.map(group => group.label), ["Aria", "Bia"]);
+    assert.equal(artists[1].url, "/artist/33");
+    const composers = recapGroups(rows, "Composer");
+    assert.deepEqual(composers.map(group => group.label), ["Ana, Bia", "Leo", ""]);
+    assert.deepEqual(composers.map(group => group.offset), [0, 2, 3]);
+    assert.equal(composers[0].url, undefined);
+    assert.deepEqual(sortRecap(rows, "Composer").map(r => r.song.annSongId), [3, 1, 2, 4]);
+    assert.deepEqual(sortRecap(rows, "Composer", true).map(r => r.song.annSongId), [2, 3, 1, 4]);
+    assert.deepEqual(sortRecap(rows, "Artist").map(r => r.song.annSongId), [2, 4, 3, 1]);
+});
+
+test("recap separates anime with identical names by ID and preserves a single list for other sorts", () => {
+    const totals = countPlays([1, 2, 3].map(id_rel => ({ id_rel, date: "2025-01-01" })));
+    const rows = recapRows([8, 5, 8].map((annId, i) => ({
+        annSongId: i + 1, annId, songName: "Track " + i, animeENName: "Same title",
+    })), totals);
+    const groups = recapGroups(rows, "Anime");
+    assert.deepEqual(groups.map(group => group.url), ["/anime/5", "/anime/8"]);
+    assert.deepEqual(groups.map(group => group.rows.length), [1, 2]);
+    assert.equal(recapGroups(rows, "Song name").length, 1);
 });

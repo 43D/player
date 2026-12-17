@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
 import { db } from "../../services/database/useDexieDB";
-import { configure, useConfig } from "../../services/preferences";
+import { configure, useConfig, useMessages } from "../../services/preferences";
 import { player } from "../../services/player";
-import { accents, defaults, filters, type Filters, type ConfigData } from "../../services/settings";
-
-const labels: Record<keyof Filters, string> = {
-    anime: "Anime", artist: "Artist", role: "Artist role", playlist: "Playlist",
-    search: "Search", season: "Season", recap: "Recap order",
-};
+import { catalog } from "../../i18n";
+import { languages, accents, defaults, filters, type Filters, type ConfigData } from "../../services/settings";
 
 interface InstallPrompt extends Event {
     prompt: () => Promise<void>;
 }
 
 export default function ConfigsModal() {
+    const t = useMessages();
+    const labels: Record<keyof Filters, string> = {
+        anime: t.Anime, artist: t.Artist, role: t.artistRole, playlist: t.playlist,
+        search: t.searchPage, season: t.season, recap: t.recapOrder,
+    };
     const [install, setInstall] = useState<InstallPrompt>();
     const config = useConfig();
     useEffect(() => {
@@ -26,14 +27,14 @@ export default function ConfigsModal() {
     }, []);
 
     async function clear() {
-        if (!confirm("Delete all current ASP playlists, queue, settings and playback data on this device? This cannot be undone.")) return;
+        if (!confirm(t.confirmClear)) return;
         player.pause();
         try {
             await db.delete();
             for (const key of ["config", "configs", "bottomMenuHeight"]) localStorage.removeItem(key);
             location.reload();
         } catch {
-            alert("Could not clear player data. Close other tabs and retry.");
+            alert(t.clearError);
         }
     }
 
@@ -41,36 +42,44 @@ export default function ConfigsModal() {
         <div className="modal-dialog modal-dialog-scrollable">
             <div className="modal-content">
                 <div className="modal-header">
-                    <h2 className="modal-title fs-5" id="settings-title">Settings</h2>
-                    <button className="btn-close" data-bs-dismiss="modal" aria-label="Close" />
+                    <h2 className="modal-title fs-5" id="settings-title">{t.settings}</h2>
+                    <button className="btn-close" data-bs-dismiss="modal" aria-label={t.close} />
                 </div>
                 <div className="modal-body">
                     {install && <button className="btn btn-sm btn-accent mb-3" onClick={() => {
                         void install.prompt();
                         setInstall(undefined);
-                    }}>Install Anime Song Player</button>}
-                    <label className="w-100 mb-3">Theme
+                    }}>{t.install}</button>}
+                    <label className="w-100 mb-3">{t.theme}
                         <select className="form-select" value={config.theme} onChange={e => configure({ theme: e.target.value as ConfigData["theme"] })}>
-                            <option value="dark">Dark</option>
-                            <option value="light">Light</option>
-                            <option value="system">System</option>
+                            <option value="dark">{t.dark}</option>
+                            <option value="light">{t.light}</option>
+                            <option value="system">{t.system}</option>
+                        </select>
+                    </label>
+                    <label className="w-100 mb-3" htmlFor="language">{t.language}
+                        <select id="language" className="form-select" value={config.language}
+                            onChange={e => configure({ language: e.target.value as ConfigData["language"] })}>
+                            {languages.map(code => <option key={code} value={code} lang={catalog[code].locale}>
+                                {catalog[code].languageName}
+                            </option>)}
                         </select>
                     </label>
                     <fieldset className="mb-3">
-                        <legend className="fs-6 mb-2">Accent color</legend>
+                        <legend className="fs-6 mb-2">{t.accent}</legend>
                         <div className="accent-options">
                             {accents.map(color => <button key={color} className="accent-choice" data-accent={color}
-                                aria-label={color} title={color} aria-pressed={color === config.accent}
+                                aria-label={t[color]} title={t[color]} aria-pressed={color === config.accent}
                                 onClick={() => configure({ accent: color })}>
                                 {color === config.accent && <i className="bi bi-check-lg" aria-hidden="true" />}
                             </button>)}
-                            <span className="small text-body-secondary">{config.accent}</span>
+                            <span className="small text-body-secondary">{t[config.accent]}</span>
                         </div>
                     </fieldset>
                     {([
-                        ["disableDiscovery", "disabled-discovery", "Disable Discovery on the homepage"],
-                        ["disableTitles", "disabled-titles", "Hide page titles"],
-                        ["autoplay", "autoplay", "Autoplay when opening ASP"],
+                        ["disableDiscovery", "disabled-discovery", t.hideDiscovery],
+                        ["disableTitles", "disabled-titles", t.hideTitles],
+                        ["autoplay", "autoplay", t.autoplay],
                     ] as const).map(([key, id, title]) =>
                         <label className="form-check form-switch" key={key}>
                             <input className="form-check-input" type="checkbox" role="switch" id={"switch-" + id} checked={config[key]} onChange={e => configure({ [key]: e.target.checked })} />
@@ -78,21 +87,21 @@ export default function ConfigsModal() {
                         </label>)}
                     <hr />
                     <div className="d-flex align-items-center justify-content-between mb-2">
-                        <h3 className="h6 mb-0">Default filters</h3>
-                        <button className="btn btn-sm btn-outline-secondary" onClick={() => configure({ filters: defaults })}>Reset filters</button>
+                        <h3 className="h6 mb-0">{t.defaults}</h3>
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => configure({ filters: defaults })}>{t.reset}</button>
                     </div>
                     <div className="row g-2">
                         {(Object.keys(labels) as (keyof Filters)[]).map(key =>
                             <label className="col-6 small" key={key}>{labels[key]}
                                 <select id={"default-" + key} className="form-select form-select-sm mt-1" value={config.filters[key]}
                                     onChange={event => configure({ filters: { ...config.filters, [key]: event.target.value } })}>
-                                    {filters[key].map(option => <option key={option}>{option}</option>)}
+                                    {filters[key].map(option => <option key={option} value={option}>{t[option]}</option>)}
                                 </select>
                             </label>)}
                     </div>
                     <hr />
-                    <p className="small">Music data provided by <a href="https://anisongdb.com/" target="_blank" rel="noreferrer">AniSong Database</a>.</p>
-                    <button className="btn btn-sm btn-outline-danger" onClick={clear}>Clean Data</button>
+                    <p className="small">{t.musicData} <a href="https://anisongdb.com/" target="_blank" rel="noreferrer">AniSong Database</a>.</p>
+                    <button className="btn btn-sm btn-outline-danger" onClick={clear}>{t.clearData}</button>
                 </div>
             </div>
         </div>

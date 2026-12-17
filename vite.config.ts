@@ -9,6 +9,15 @@ export default defineConfig({
         babel({ presets: [reactCompilerPreset()] })
     ],
     base: "/player/",
+    build: {
+        rolldownOptions: {
+            output: {
+                codeSplitting: {
+                    groups: [{ name: "translations", test: /[\\/]src[\\/]i18n[\\/]/ }],
+                },
+            },
+        },
+    },
     server: {
         proxy: {
             // Only the public ANN XML endpoint is needed by the development server.

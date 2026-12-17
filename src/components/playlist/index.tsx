@@ -1,3 +1,4 @@
+import { useMessages } from "../../services/preferences";
 import { useState } from "react";
 import { library } from "../../services/database/useDexieDB";
 import { useResource } from "../../services/resources";
@@ -8,12 +9,13 @@ import PlaylistImportModal from "../modals/PlaylistImportModal";
 import PlaylistCards from "./PlaylistCards";
 
 export default function PlaylistIndex() {
+    const t = useMessages();
     const query = useResource("playlists", library.getAllPlaylists, true);
     const [importing, setImporting] = useState(false);
     return <>
-        <PageHeader title="Playlists">
+        <PageHeader title={t.playlists}>
             <CreatePlaylistButton />
-            <button className="btn btn-sm btn-outline-secondary" disabled={!query.data} onClick={() => setImporting(true)}>Import Playlist</button>
+            <button className="btn btn-sm btn-outline-secondary" disabled={!query.data} onClick={() => setImporting(true)}>{t.importPlaylist}</button>
         </PageHeader>
         <RequestStatus query={query} />
         {query.data && <PlaylistCards playlists={query.data} />}

@@ -1,3 +1,4 @@
+import { getMessages } from "../../i18n/index.ts";
 import { ASPDatabase, type PlaylistType, type QueueType, type SongDateType, type ThumbnailType } from "./DexieDB";
 import type { JsonSong } from "../infra/AniSong/iAniSongApi";
 
@@ -120,8 +121,8 @@ const createRepository = (db: ASPDatabase): iDexieDB => {
     const addSongToPlaylist = (playlistId: number, songId: number) =>
         db.transaction("rw", db.playlists, async () => {
             const playlist = await db.playlists.get(playlistId);
-            if (!playlist) throw new Error("Playlist not found.");
-            if (playlist.songsCollections.includes(songId)) throw new Error("Song already in this playlist.");
+            if (!playlist) throw new Error(getMessages().playlistMissing);
+            if (playlist.songsCollections.includes(songId)) throw new Error(getMessages().duplicateSong);
             playlist.songsCollections.push(songId);
             await db.playlists.put(playlist);
         });

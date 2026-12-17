@@ -10,7 +10,7 @@ export const filters = {
     playlist: songGroups,
     search: songGroups,
     season: songGroups,
-    recap: ["Most played", "Anime", "Song name", "Listening time", "Duration", "Last played"],
+    recap: ["Most played", "Anime", "Artist", "Composer", "Song name", "Listening time", "Duration", "Last played"],
 } as const;
 
 export type Filters = { [K in keyof typeof filters]: (typeof filters)[K][number] };
@@ -28,7 +28,20 @@ function readFilters(raw: unknown): Filters {
     return result;
 }
 
+export const languages = ["en", "pt", "es"] as const;
+export type Language = typeof languages[number];
+
+export function detectLanguage(preferred: readonly string[]): Language {
+    for (const tag of preferred) {
+        const code = tag.toLowerCase().split(/[-_]/)[0];
+        const match = languages.find(language => language === code);
+        if (match) return match;
+    }
+    return "en";
+}
+
 export interface ConfigData {
+    language: Language;
     accent: (typeof accents)[number];
     filters: Filters;
     theme: "dark" | "light" | "system";
@@ -57,7 +70,7 @@ function parse(raw: string | null): Record<string, unknown> {
     return {};
 }
 
-export function readConfig(raw: string | null, legacy: string | null): ConfigData {
+export function readConfig(raw: string | null, legacy: string | null, preferred: readonly string[] = []): ConfigData {
     const now = parse(raw);
     const old = parse(legacy);
     const theme = now.theme ?? old.theme;
@@ -66,6 +79,7 @@ export function readConfig(raw: string | null, legacy: string | null): ConfigDat
     const server = String(old.server);
     const quality = String(old.streaming);
     return {
+        language: languages.find(language => language === now.language) ?? detectLanguage(preferred),
         accent: accents.find(color => color === now.accent) ?? "Green",
         filters: readFilters(now.filters),
         theme: theme === "light" || theme === "system" ? theme : "dark",

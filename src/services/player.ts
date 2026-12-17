@@ -1,3 +1,4 @@
+import { getMessages } from "../i18n/index.ts";
 import { useSyncExternalStore } from "react";
 import { library } from "./database/useDexieDB";
 import { copyLink, notify } from "./feedback";
@@ -16,7 +17,7 @@ type Playback = {
     time: number;
     paused: boolean;
     loading: boolean;
-    error?: string;
+    error?: boolean;
 };
 
 const empty: Playback = { ids: [], time: 0, duration: 0, paused: true, loading: false };
@@ -55,7 +56,7 @@ class Player {
             const { lastPlayedSongId, autoplay } = getConfig();
             this.queue.restore(saved.songsCollections, lastPlayedSongId);
             this.load(autoplay);
-        }).catch(() => notify("Could not restore the queue."));
+        }).catch(() => notify(getMessages().restoreError));
         return () => {
             ++this.version;
             this.release();
@@ -76,7 +77,7 @@ class Player {
     private persist() {
         const ids = this.queue.list;
         this.update({ ids });
-        library.saveQueue([...ids]).catch(() => notify("Could not save the queue."));
+        library.saveQueue([...ids]).catch(() => notify(getMessages().queueError));
     }
 
     playCollection(ids: readonly number[], playlistId?: number) {
@@ -97,10 +98,10 @@ class Player {
         const first = !this.queue.current;
         const previous = this.queue.list;
         this.queue.add(id, next);
-        if (previous === this.queue.list) return notify("Already in the queue.");
+        if (previous === this.queue.list) return notify(getMessages().alreadyQueued);
         this.persist();
         if (first) this.load(true);
-        notify(next && !first ? "Playing next." : "Added to queue.");
+        notify(next && !first ? getMessages().playingNext : getMessages().queued);
     }
 
     remove(id: number) {
@@ -119,7 +120,7 @@ class Player {
     shuffle() {
         this.queue.shuffle();
         this.persist();
-        notify("Queue shuffled.");
+        notify(getMessages().shuffled);
     }
 
     step(delta: 1 | -1) {
@@ -164,14 +165,14 @@ class Player {
         if (this.wantsPlay && this.failed.size < this.queue.list.length) {
             while (this.queue.step(1, getConfig().loop)) {
                 if (!this.failed.has(this.queue.current!)) {
-                    notify("Track unavailable. Skipping to the next song.");
+                    notify(getMessages().skipping);
                     this.load(true, true);
                     return;
                 }
             }
         }
         this.wantsPlay = false;
-        this.update({ source: undefined, paused: true, loading: false, error: "Track unavailable. Press Play to retry." });
+        this.update({ source: undefined, paused: true, loading: false, error: true });
     }
 
     private trySource(sources: MediaSource[], version: number, resume = 0, counted = false) {
@@ -218,9 +219,9 @@ class Player {
             if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
             if (!counted) {
                 counted = true;
-                library.updateListenedSong(this.queue.current!).catch(() => notify("Could not save playback history."));
+                library.updateListenedSong(this.queue.current!).catch(() => notify(getMessages().historyError));
                 if (this.pendingPlaylist) {
-                    library.updateListenedPlaylist(this.pendingPlaylist).catch(() => notify("Could not save playlist history."));
+                    library.updateListenedPlaylist(this.pendingPlaylist).catch(() => notify(getMessages().playlistHistoryError));
                     this.pendingPlaylist = undefined;
                 }
             }
@@ -249,7 +250,7 @@ class Player {
             if (binding !== this.detachSource || error.name === "AbortError") return;
             if (error.name === "NotAllowedError") {
                 this.pause();
-                notify("Autoplay blocked. Press Play to continue.");
+                notify(getMessages().autoplayBlocked);
             } else {
                 media.dispatchEvent(new Event("error"));
             }
@@ -283,12 +284,12 @@ class Player {
 
     link() {
         if (this.state.source) void copyLink(this.state.source.url);
-        else notify("No media link available.");
+        else notify(getMessages().noLink);
     }
 
     async videoMode(mode: "pip" | "fullscreen") {
         const video = this.video;
-        if (!video || this.media !== video) return notify("Select video quality and play a video first.");
+        if (!video || this.media !== video) return notify(getMessages().selectVideo);
         try {
             if (mode === "pip") {
                 if (document.pictureInPictureElement) await document.exitPictureInPicture();
@@ -296,7 +297,7 @@ class Player {
             } else if (document.fullscreenElement) await document.exitFullscreen();
             else await video.requestFullscreen();
         } catch {
-            notify("This video mode is unavailable in your browser.");
+            notify(getMessages().videoUnavailable);
         }
     }
 

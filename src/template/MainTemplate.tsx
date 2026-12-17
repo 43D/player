@@ -1,3 +1,4 @@
+import { useMessages } from "../services/preferences";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import Player from "../components/player/Player";
@@ -28,6 +29,7 @@ function Notices() {
 }
 
 export default function MainTemplate({ children }: { children: ReactNode }) {
+    const t = useMessages();
     const { key } = useLocation();
     const hasVideo = useSyncExternalStore(player.subscribe, () => {
         const { loading, source } = player.snapshot();
@@ -39,9 +41,9 @@ export default function MainTemplate({ children }: { children: ReactNode }) {
     }
     const panel = open.panel;
     const toggle = useCallback((next: Panel) => {
-        if (next === "video" && !hasVideo) return notify("No video is playing.");
+        if (next === "video" && !hasVideo) return notify(t.noVideo);
         setOpen(previous => ({ route: key, panel: previous.panel === next ? null : next }));
-    }, [hasVideo, key]);
+    }, [hasVideo, key, t.noVideo]);
 
     useControls(toggle);
     useEffect(() => { window.scrollTo(0, 0); }, [key, panel]);
@@ -52,7 +54,7 @@ export default function MainTemplate({ children }: { children: ReactNode }) {
         <Player visible={panel === "video"} />
         {panel === "queue" && <QueueList close={() => toggle(null)} />}
         <PlayerController panel={panel} toggle={toggle} />
-        <Notices />
+        <Notices key={t.locale} />
         <ModalsIndex />
     </>;
 }

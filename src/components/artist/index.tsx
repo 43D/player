@@ -1,4 +1,4 @@
-import { usePageFilter } from "../../services/preferences";
+import { usePageFilter, useMessages } from "../../services/preferences";
 import { useParams } from "react-router-dom";
 import AniSongApi from "../../services/infra/AniSong/AniSongApi";
 import type { Person } from "../../services/infra/AniSong/iAniSongApi";
@@ -22,6 +22,7 @@ export default function ArtistIndex() {
 }
 
 function Artist({ id }: { id: number }) {
+    const t = useMessages();
     const [role, setRole] = usePageFilter("role");
     const query = useSongs(String(id), () => api.fetchArtistComposerById(id));
     const all = query.data ?? [];
@@ -30,12 +31,12 @@ function Artist({ id }: { id: number }) {
     const songs = all.filter(song => !field || findPerson(song[field], id))
         .sort((a, b) => a.songName.localeCompare(b.songName));
     return <>
-        <PageHeader title={person?.names.join("; ") || "Artist #" + id} share songs={songs} />
-        <div className="filter-row mb-2" role="group" aria-label="Role">
-            <span>Role</span>
+        <PageHeader title={person?.names.join("; ") || t.Artist + " #" + id} share songs={songs} />
+        <div className="filter-row mb-2" role="group" aria-label={t.role}>
+            <span>{t.role}</span>
             {(Object.keys(roles) as (keyof typeof roles)[]).map(key =>
                 <button key={key} className="filter-chip" aria-pressed={role === key}
-                    onClick={() => setRole(key)}>{key}</button>)}
+                    onClick={() => setRole(key)}>{t[key]}</button>)}
         </div>
         <RequestStatus query={query} />
         {query.data && <GroupedSongs context="artist" songList={songs} />}

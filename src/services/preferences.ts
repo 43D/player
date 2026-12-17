@@ -1,11 +1,13 @@
+import { getMessages, setLanguage } from "../i18n";
 import { useState, useSyncExternalStore } from "react";
 import { readConfig, type ConfigData, type Filters } from "./settings";
 
 function initialConfig() {
+    const preferred = navigator.languages?.length ? navigator.languages : [navigator.language];
     try {
-        return readConfig(localStorage.getItem("configs"), localStorage.getItem("config"));
+        return readConfig(localStorage.getItem("configs"), localStorage.getItem("config"), preferred);
     } catch {
-        return readConfig(null, null);
+        return readConfig(null, null, preferred);
     }
 }
 
@@ -27,6 +29,8 @@ export function configure(changes: Partial<ConfigData>) {
     } catch {
         // Storage may be disabled or full. Keep settings for the current session.
     }
+    setLanguage(config.language);
+    document.documentElement.lang = getMessages().locale;
     applyTheme();
     listeners.forEach(listener => listener());
 }
@@ -37,6 +41,7 @@ function subscribe(listener: () => void) {
 }
 
 export const getConfig = () => config;
+export const useMessages = () => useSyncExternalStore(subscribe, getMessages);
 export const useConfig = () => useSyncExternalStore(subscribe, getConfig);
 
 // Page choices are temporary. Changing a default also updates the open page.

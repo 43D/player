@@ -1,3 +1,4 @@
+import { getMessages } from "../../i18n/index.ts";
 import type { PlaylistType } from "./DexieDB";
 import type { JsonSong, Person } from "../infra/AniSong/iAniSongApi";
 import { fileName } from "../mediaSources.ts";
@@ -9,7 +10,7 @@ export function coverUrl(input: string) {
     const value = input.trim();
     if (!value) return "";
     if (!URL.canParse(value) || new URL(value).protocol !== "https:") {
-        throw new Error("Use an HTTPS image URL or leave the cover blank.");
+        throw new Error(getMessages().invalidCover);
     }
     return value;
 }
@@ -35,17 +36,17 @@ function positiveId(value: unknown) {
 }
 
 function readSong(input: unknown): JsonSong {
-    if (!record(input)) throw new Error("Invalid song.");
+    if (!record(input)) throw new Error(getMessages().invalidSong);
     const annSongId = positiveId(input.annSongId);
     const annId = positiveId(input.annId);
     if (!annSongId || !annId || typeof input.songName !== "string" || !input.songName.trim()) {
-        throw new Error("Invalid song ID or title.");
+        throw new Error(getMessages().invalidId);
     }
     const links = record(input.linked_ids) ? input.linked_ids : {};
     const audio = fileName(input.audio) ?? null;
     const HQ = fileName(input.HQ) ?? null;
     const MQ = fileName(input.MQ) ?? null;
-    if (!audio && !HQ && !MQ) throw new Error("Missing media for " + input.songName);
+    if (!audio && !HQ && !MQ) throw new Error(getMessages().missingMedia + " " + input.songName);
     const field = (name: string) => typeof input[name] === "string" ? input[name] : "";
     return {
         annSongId, annId, audio, HQ, MQ,
@@ -68,13 +69,13 @@ function readSong(input: unknown): JsonSong {
 
 export function parseBackup(text: string): Backup {
     const data: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
-    if (!record(data) || !record(data.playlist) || !Array.isArray(data.songs)) throw new Error("Invalid playlist backup.");
+    if (!record(data) || !record(data.playlist) || !Array.isArray(data.songs)) throw new Error(getMessages().invalidBackup);
     const { title, thumbnail, songsCollections } = data.playlist;
-    if (typeof title !== "string" || !title.trim()) throw new Error("The playlist needs a title.");
+    if (typeof title !== "string" || !title.trim()) throw new Error(getMessages().missingTitle);
     const songs = new Map(data.songs.map(readSong).map(song => [song.annSongId, song]));
     const ids = songsCollections === undefined ? [...songs.keys()] : songsCollections;
     if (!Array.isArray(ids) || ids.some(id => !positiveId(id) || !songs.has(id)) || new Set(ids).size !== songs.size) {
-        throw new Error("The songs and playlist IDs do not match.");
+        throw new Error(getMessages().mismatch);
     }
     const order: number[] = [...new Set<number>(ids)];
     return {
@@ -93,7 +94,7 @@ export function importPlan(backup: PlaylistType, existing: PlaylistType[], mode:
         return { title, thumbnail: backup.thumbnail, songsCollections: backup.songsCollections };
     }
     const target = existing.find(item => item.id === targetId && titleKey(item.title) === titleKey(backup.title));
-    if (!target) throw new Error("The selected playlist changed. Please select it again.");
+    if (!target) throw new Error(getMessages().changed);
     if (mode === "replace") return { ...backup, id: target.id };
     return { ...target, songsCollections: [...new Set([...target.songsCollections, ...backup.songsCollections])] };
 }

@@ -3,6 +3,10 @@
 
 ## Unreleased · devs
 
+* Detect the browser language on first use. Switch between English, Brazilian Portuguese and Spanish in Settings without interrupting playback.
+* Add any queued track to a new or existing playlist. Label the back button “Close queue” to distinguish it from “Clear queue”.
+* Keep Share visible and disabled while the season selection is pending or invalid.
+* Group Recap tracks by anime, artist or composer and preserve the displayed order in playback and new playlists.
 * Restore queue navigation, playback recovery, keyboard shortcuts and Media Session controls.
 * Add playlist editing, ordered playback and JSON backup import with conflict handling.
 * Fix search URLs, artist role filters, anime profiles without songs and shareable season URLs.

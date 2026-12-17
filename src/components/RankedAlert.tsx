@@ -1,3 +1,4 @@
+import { useMessages } from "../services/preferences";
 import { useEffect, useState } from "react";
 
 function remainingMinutes() {
@@ -12,6 +13,7 @@ function remainingMinutes() {
 }
 
 export default function RankedAlert() {
+    const t = useMessages();
     const [minutes, setMinutes] = useState(remainingMinutes);
     useEffect(() => {
         const timer = window.setInterval(() => setMinutes(remainingMinutes()), 30000);
@@ -19,6 +21,6 @@ export default function RankedAlert() {
     }, []);
     if (!minutes) return null;
     return <div className="alert alert-warning mt-2">
-        <strong>Ranked AMQ · {minutes} min left</strong> Some search results may be limited during ranked matches.
+        <strong>{t.ranked} {minutes} {t.minutesLeft}</strong> {t.limited}
     </div>;
 }

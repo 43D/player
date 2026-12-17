@@ -1,3 +1,4 @@
+import { getMessages } from "../../i18n/index.ts";
 import { db, library } from "./useDexieDB";
 import { coverUrl, importPlan, titleKey, type Backup, type ImportMode } from "./backup";
 import type { PlaylistType } from "./DexieDB";
@@ -5,16 +6,16 @@ import type { PlaylistType } from "./DexieDB";
 export function savePlaylist(name: string, cover: string, id?: number, source?: { title: string; ids: number[] }) {
     return db.transaction("rw", db.playlists, async () => {
         const title = name.trim();
-        if (!title) throw new Error("Enter a playlist name.");
+        if (!title) throw new Error(getMessages().enterName);
         const thumbnail = coverUrl(cover);
         if (!id && source && title === source.title) {
             const plan = importPlan({ title, thumbnail, songsCollections: source.ids }, await db.playlists.toArray(), "create");
             return db.playlists.add(plan);
         }
         const collision = await db.playlists.filter(p => p.id !== id && titleKey(p.title) === titleKey(title)).first();
-        if (collision) throw new Error("A playlist with this name already exists.");
+        if (collision) throw new Error(getMessages().duplicate);
         if (id) {
-            if (!await db.playlists.update(id, { title, thumbnail })) throw new Error("Playlist not found.");
+            if (!await db.playlists.update(id, { title, thumbnail })) throw new Error(getMessages().playlistMissing);
             return id;
         }
         return library.createPlaylist(title, thumbnail, source?.ids ?? []);
@@ -22,7 +23,7 @@ export function savePlaylist(name: string, cover: string, id?: number, source?: 
 }
 
 export async function deletePlaylist(playlist: PlaylistType) {
-    if (!playlist.id || !window.confirm(`Delete “${playlist.title}”? This cannot be undone.`)) return false;
+    if (!playlist.id || !window.confirm(getMessages().confirmDelete(playlist.title))) return false;
     const id = playlist.id;
     await db.transaction("rw", db.playlists, db.listenedPlaylist, async () => {
         await db.playlists.delete(id);
@@ -33,9 +34,9 @@ export async function deletePlaylist(playlist: PlaylistType) {
 
 export async function exportPlaylist(id: number) {
     const playlist = await db.playlists.get(id);
-    if (!playlist) throw new Error("Playlist not found.");
+    if (!playlist) throw new Error(getMessages().playlistMissing);
     const songs = await library.getSongsByIds(playlist.songsCollections);
-    if (songs.length !== playlist.songsCollections.length) throw new Error("Some songs are missing. Backup was cancelled.");
+    if (songs.length !== playlist.songsCollections.length) throw new Error(getMessages().backupError);
     const link = document.createElement("a");
     const blob = new Blob([JSON.stringify({ playlist, songs })], { type: "application/json" });
     link.href = URL.createObjectURL(blob);

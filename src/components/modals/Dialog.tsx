@@ -1,8 +1,10 @@
+import { useMessages } from "../../services/preferences";
 import { useEffectEvent, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Modal from "bootstrap/js/dist/modal";
 
 export default function Dialog({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+    const t = useMessages();
     const element = useRef<HTMLDivElement>(null);
     const onHidden = useEffectEvent(close);
     useLayoutEffect(() => {
@@ -25,7 +27,7 @@ export default function Dialog({ title, close, children }: { title: string; clos
             <div className="modal-content">
                 <div className="modal-header">
                     <h2 className="modal-title h5">{title}</h2>
-                    <button type="button" className="btn-close" aria-label="Close" onClick={close} />
+                    <button type="button" className="btn-close" aria-label={t.close} onClick={close} />
                 </div>
                 <div className="modal-body">{children}</div>
             </div>

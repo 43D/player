@@ -8,6 +8,11 @@ import { mute, setQuality, setVolume, toggleLoop, type Panel } from "./controls"
 
 type Props = { panel: Panel; toggle: (panel: Panel) => void };
 
+const menuPosition = JSON.stringify({ modifiers: [
+    { name: "preventOverflow", options: { padding: 8 } },
+    { name: "offset", options: { offset: [0, 6] } },
+] });
+
 export default function PlayerController({ panel, toggle }: Props) {
     const t = useMessages();
     const qualities = { AQ: t.audioOnly, MQ: "480p", HQ: "720p" } as const;
@@ -72,7 +77,8 @@ export default function PlayerController({ panel, toggle }: Props) {
             </div>
             <div className="player-buttons d-flex flex-wrap justify-content-center align-items-center gap-1">
                 <div className="dropup">
-                    <button className="btn btn-outline-secondary rounded-circle" data-bs-toggle="dropdown" data-bs-auto-close="outside" id="btn-volume" aria-label={t.volume}>
+                    <button className="btn btn-outline-secondary rounded-circle" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                        data-bs-popper-config={menuPosition} id="btn-volume" aria-label={t.volume}>
                         <i aria-hidden="true" className={config.muted || !config.volume ? "bi bi-volume-mute" : "bi bi-volume-up"} />
                     </button>
                     <div className="dropdown-menu dropdown-menu-end p-2" id="menu-volume">
@@ -89,7 +95,10 @@ export default function PlayerController({ panel, toggle }: Props) {
                 </button>
                 <button id="btn-next" className="btn btn-outline-secondary rounded-circle" aria-label={t.nextTrack} disabled={!current} onClick={() => player.step(1)}><i aria-hidden="true" className="bi bi-skip-end-fill" /></button>
                 <div className="dropup">
-                    <button id="btn-more" className="btn btn-outline-secondary rounded-circle" aria-label={t.options} data-bs-toggle="dropdown" data-bs-auto-close="outside"><i aria-hidden="true" className="bi bi-three-dots" /></button>
+                    <button id="btn-more" className="btn btn-outline-secondary rounded-circle" aria-label={t.options}
+                        data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config={menuPosition}>
+                        <i aria-hidden="true" className="bi bi-three-dots" />
+                    </button>
                     <div className="dropdown-menu dropdown-menu-end p-2" id="menu-more">
                         <button id="btn-random" className="dropdown-item" disabled={ids.length < 2} onClick={() => player.shuffle()}><i aria-hidden="true" className="bi bi-shuffle me-2" />{t.shuffleQueue}</button>
                         <button className={`dropdown-item ${config.loop ? "active" : ""}`} aria-pressed={config.loop} onClick={toggleLoop}><i aria-hidden="true" className="bi bi-repeat me-2" />{t.loop}</button>
@@ -97,7 +106,8 @@ export default function PlayerController({ panel, toggle }: Props) {
                             onClick={() => configure({ repeatOne: !config.repeatOne, loop: false })}>
                             <i className="bi bi-repeat-1 me-2" aria-hidden="true" />{t.repeatOne}
                         </button>
-                        <label className="d-flex gap-2 align-items-center px-3 my-1 small">{t.sleepTimer}
+                        <label className="sleep-timer d-flex flex-wrap gap-2 align-items-center justify-content-between my-1 small">
+                            <span>{t.sleepTimer}</span>
                             <select className="form-select form-select-sm w-auto" value={sleep} onChange={e => player.setSleep(+e.target.value)}>
                                 <option value="-1">{t.endTrack}</option><option value="-2">{t.endQueue}</option>
                                 {[0, 5, 10, 15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n ? n + " min" : t.off}</option>)}

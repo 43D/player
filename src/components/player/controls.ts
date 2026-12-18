@@ -1,5 +1,5 @@
 import { getMessages } from "../../i18n/index.ts";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { player } from "../../services/player";
 import { configure, getConfig } from "../../services/preferences";
@@ -30,6 +30,24 @@ export const toggleLoop = () => configure({ loop: !getConfig().loop, repeatOne: 
 
 export function useControls(toggle: (panel: Panel) => void) {
     const navigate = useNavigate();
+    const clickedControl = useRef<Element | null>(null);
+
+    useEffect(() => {
+        // Keep focus in place after a click. Space still activates controls reached with Tab.
+        function pointerDown(event: PointerEvent) {
+            clickedControl.current = event.button === 0 && event.target instanceof Element
+                ? event.target.closest("button, a") : null;
+        }
+        function focusOut(event: FocusEvent) {
+            if (event.target === clickedControl.current) clickedControl.current = null;
+        }
+        window.addEventListener("pointerdown", pointerDown, true);
+        window.addEventListener("focusout", focusOut, true);
+        return () => {
+            window.removeEventListener("pointerdown", pointerDown, true);
+            window.removeEventListener("focusout", focusOut, true);
+        };
+    }, []);
 
     useEffect(() => {
         function keydown(event: KeyboardEvent) {
@@ -37,9 +55,11 @@ export function useControls(toggle: (panel: Panel) => void) {
             const element = event.target;
             if (document.querySelector(".modal.show, dialog[open]")) return;
             if (element instanceof HTMLElement && (element.isContentEditable || element.closest("input,textarea,select,summary,[role=menu]"))) return;
-            if (event.key === " " && element instanceof Element && element.closest("button,a")) return;
-
-            const { song, time } = player.snapshot();
+            const { song, time, current } = player.snapshot();
+            if (event.key === " " && element instanceof Element) {
+                const control = element.closest("button, a");
+                if (control && (!current || control !== clickedControl.current)) return;
+            }
             const keys: Record<string, () => void> = {
                 " ": () => player.toggle(),
                 ",": () => player.step(-1), "<": () => player.step(-1),

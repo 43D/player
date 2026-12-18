@@ -64,7 +64,7 @@ export default function DownloadStorage({ settings = false }: { settings?: boole
 
     const format = (bytes: number) => formatSize(bytes, t.locale);
     const cap = automaticLimitMiB * MiB;
-    return <section className="small border rounded p-3 my-3" aria-label={t.downloadStorage}>
+    return <section className={settings ? "small mt-3" : "small border rounded p-3 my-3"} aria-label={t.downloadStorage}>
         {settings && <LimitForm key={automaticLimitMiB} limit={automaticLimitMiB} />}
         {downloads && <>
             <div className="d-flex flex-wrap justify-content-between gap-1">

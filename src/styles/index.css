@@ -55,6 +55,47 @@
     outline-offset: 2px;
 }
 
+#configsModal .modal-dialog {
+    --bs-modal-width: min(66rem, 100% - 2rem);
+}
+
+.settings-grid, .settings-fields, .settings-appearance {
+    display: grid;
+    gap: .75rem;
+}
+
+.settings-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+    gap: 1rem;
+}
+
+.settings-group {
+    min-width: 0;
+    padding: 1rem;
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+}
+
+.settings-group h3 .bi { color: var(--accent-text); }
+.settings-group .form-switch { margin-bottom: .5rem; cursor: pointer; }
+.settings-group .form-switch:last-child { margin-bottom: 0; }
+.settings-group .form-switch input { cursor: pointer; }
+.settings-group progress { accent-color: var(--accent-text); }
+.settings-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)); }
+.settings-fields label, .settings-appearance label { min-width: 0; }
+#clear-category { flex: 1 1 13rem; min-width: 0; }
+
+@media (min-width: 576px) {
+    .settings-appearance { grid-template-columns: 3fr 5fr; }
+}
+
+@media (max-width: 575.98px) {
+    #configsModal .modal-body { padding: .5rem; }
+    .settings-grid { gap: .5rem; }
+    .settings-group { padding: .75rem; }
+}
+
 .section-tabs {
     border-bottom: 1px solid var(--bs-border-color);
     column-gap: .75rem;
@@ -177,8 +218,12 @@ body {
 }
 
 .dropdown-menu {
+    width: max-content;
+    max-width: calc(100vw - 1rem);
     box-shadow: var(--bs-box-shadow);
 }
+
+.dropdown-item { white-space: normal; }
 
 .playlist-grid {
     display: grid;
@@ -305,10 +350,15 @@ aside .playlist-cover {
 }
 
 #menu-more {
-    min-width: 250px;
+    width: 22rem;
+    min-width: 0;
     max-height: calc(100dvh - var(--player-height) - 1rem);
     overflow-y: auto;
 }
+
+#menu-more .sleep-timer { padding-inline: var(--bs-dropdown-item-padding-x); }
+#menu-more .sleep-timer select { max-width: 100%; }
+#menu-more small { text-wrap: balance; }
 
 #menu-more label, input[type="range"] {
     cursor: pointer;
@@ -489,7 +539,6 @@ body:has(.video-panel:not([hidden])) {
 .move-track { touch-action: none; cursor: grab; }
 .move-track:active { cursor: grabbing; }
 .drop-target { outline: 2px solid currentColor; outline-offset: -2px; }
-#menu-more { max-height: 65dvh; overflow-y: auto; max-width: calc(100vw - 1rem); }
 
 html {
     scroll-padding-block: calc(var(--navbar-height) + 6rem) calc(var(--player-height) + 1rem);
@@ -503,7 +552,7 @@ html {
 .player-notice { overflow-wrap: anywhere; }
 .playlist-grid article > .d-flex { flex-wrap: wrap; }
 .playlist-grid .btn { padding-inline: .42rem; }
-.page-header h1, .table-anime td, .dropdown-menu, .recap-period { overflow-wrap: anywhere; }
+.page-header h1, .table-anime td, .recap-period { overflow-wrap: anywhere; }
 
 @media (max-height: 500px) {
     .page-header { position: static; }

@@ -18,6 +18,18 @@ export default function DataTools() {
     const categories = ["automaticDownloads", "downloads", "history", "playlists", "queue", "covers", "searchHistory"] as const;
     const [category, setCategory] = useState<typeof categories[number]>("covers");
 
+    async function clearAll() {
+        if (!confirm(t.confirmClear)) return;
+        player.pause();
+        try {
+            await db.delete();
+            for (const key of ["config", "configs", "bottomMenuHeight"]) localStorage.removeItem(key);
+            location.reload();
+        } catch {
+            alert(t.clearError);
+        }
+    }
+
     function reset() {
         if (!confirm(t.resetPrompt)) return;
         const { lastPlayedSongId, position, searches, savedQueries } = getConfig();
@@ -63,8 +75,7 @@ export default function DataTools() {
         if (result.current && confirm(t.reloadQueue)) location.reload();
     }
 
-    return <fieldset disabled={busy} className="my-3">
-        <legend className="h6">{t.dataTools}</legend>
+    return <fieldset disabled={busy}>
         <div className="d-flex flex-wrap gap-2">
             <button className="btn btn-sm btn-outline-secondary" onClick={() => run(() => exportArchive(false))}>{t.allLists}</button>
             <button className="btn btn-sm btn-outline-secondary" onClick={() => run(() => exportArchive(true))}>{t.fullBackup}</button>
@@ -99,13 +110,20 @@ export default function DataTools() {
                 })}>{t.removeOrphans}</button>}
             </details>
         </div>}
-        <button className="btn btn-sm btn-outline-secondary d-block my-2" onClick={reset}>{t.resetSettings}</button>
-        <div className="d-flex gap-2">
-            <select aria-label={t.clearData} className="form-select form-select-sm" value={category}
-                onChange={e => setCategory(e.target.value as typeof category)}>
-                {categories.map(name => <option key={name} value={name}>{name === "downloads" ? t.allDownloads : t[name]}</option>)}
-            </select>
-            <button className="btn btn-sm btn-outline-danger" onClick={() => run(clearCategory)}>{t.delete}</button>
+        <div className="border-top mt-3 pt-3">
+            <label className="small mb-1" htmlFor="clear-category">{t.clearData}</label>
+            <div className="d-flex flex-wrap gap-2">
+                <select id="clear-category" className="form-select form-select-sm" value={category}
+                    onChange={e => setCategory(e.target.value as typeof category)}>
+                    {categories.map(name => <option key={name} value={name}>{name === "downloads" ? t.allDownloadsShort : t[name]}</option>)}
+                </select>
+                <button className="btn btn-sm btn-outline-danger" onClick={() => run(clearCategory)}>{t.delete}</button>
+            </div>
+            {category === "downloads" && <small className="text-danger">{t.allDownloads}</small>}
+            <div className="d-flex flex-wrap gap-2 mt-3">
+                <button className="btn btn-sm btn-outline-secondary" onClick={reset}>{t.resetSettings}</button>
+                <button className="btn btn-sm btn-outline-danger" onClick={clearAll}>{t.clearAll}</button>
+            </div>
         </div>
         <div className="small mt-2" role="status">{busy ? t.wait : message}</div>
     </fieldset>;

@@ -14,7 +14,7 @@ O [plano de trabalho](./ROADMAP.md) registra as 92 tarefas e as validações em 
 - Busca e Season permitem filtrar a lista, reproduzir grupos e criar playlists na ordem exibida. A opção anual consulta as quatro estações em sequência e elimina repetições pelo ID da música.
 - A Home mantém o espaçamento ao ordenar e ocultar seções. O título das dez músicas mais ouvidas identifica o ranking pessoal. Os atalhos são personalizáveis. As configurações também mostram o uso estimado do armazenamento e permitem limpar os dados por categoria.
 - O [Service Worker](../public/sw.js) instala a interface no build de produção, permite consultar dados locais offline e avisa sobre atualizações. O [fluxo de CI](../.github/workflows/checks.yml) executa os testes, o lint e o build sem publicar o site.
-- A barra de reprodução destaca a música em negrito e identifica o artista com um microfone. Em **Configurações → Nome do anime na barra de reprodução**, o modo automático oculta o anime em telas pequenas e o exibe em telas maiores. É possível escolher **Sempre mostrar** ou **Sempre ocultar**. O título segue a preferência de idioma dos animes.
+- A barra de reprodução destaca a música em negrito e identifica o artista com um microfone. Em **Configurações → Reprodução → Nome do anime na barra de reprodução**, a opção padrão é **Ocultar em telas pequenas**. É possível escolher **Sempre mostrar** ou **Sempre ocultar**. O título segue a preferência de idioma dos animes.
 - Os controles do player permanecem circulares em telas estreitas. Os menus de faixa têm ícones alinhados e o volume exibe a porcentagem em uma linha.
 
 ## O que mudou em 17/12/2026
@@ -31,7 +31,7 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 
 ### Atualizações após as cinco etapas
 
-- **Configurações → Idioma** permite alternar entre português, inglês e espanhol sem recarregar a página ou interromper o áudio. Na primeira visita sem idioma salvo, o player usa o primeiro idioma compatível da lista do navegador. Se não houver nenhum, usa inglês. A preferência fica em `configs.language`.
+- **Configurações → Aparência e idioma → Idioma** permite alternar entre português, inglês e espanhol sem recarregar a página ou interromper o áudio. Na primeira visita sem idioma salvo, o player usa o primeiro idioma compatível da lista do navegador. Se não houver nenhum, usa inglês. A preferência fica em `configs.language`.
 - Os textos da interface ficam em [inglês](../src/i18n/en.ts), [português](../src/i18n/pt.ts) e [espanhol](../src/i18n/es.ts). As opções dos filtros e os nomes das temporadas mantêm seus valores originais nas configurações, URLs e consultas. Títulos, créditos, sinopses e nomes de playlists preservam o conteúdo original.
 - **Recap** entrou no menu. A página permite criar playlists pela ordem do resumo, conforme a seção 2.9.
 - **Settings** oferece seis cores de destaque, independentes do tema claro, escuro ou do sistema. Ações principais usam fundo sólido, abas usam sublinhado e filtros usam botões arredondados.
@@ -133,7 +133,7 @@ Em caso de nome repetido, **Create under another name** cria uma cópia com sufi
 
 ### 2.6. Atalhos de teclado
 
-- [x] A [ajuda de teclado](../src/components/modals/KeysModal.tsx) reflete os controles disponíveis. Os atalhos ficam suspensos durante a digitação e com diálogos abertos.
+- [x] A [ajuda de teclado](../src/components/modals/KeysModal.tsx) reflete os controles disponíveis. Os atalhos ficam suspensos durante a digitação e com diálogos abertos. Por padrão, Espaço pausa ou retoma a música após um clique. Ao navegar com Tab, Espaço aciona o botão em foco.
 
 | Teclas | Ação |
 |---|---|

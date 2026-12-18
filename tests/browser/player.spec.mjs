@@ -65,6 +65,99 @@ test("first playlist and language changes reach a second tab", async ({ page, co
     await expect(other.locator("html")).toHaveAttribute("lang", /^pt/);
 });
 
+test("Space controls playback after clicking a button and preserves native keyboard activation", async ({ page }) => {
+    await page.goto("#/search/Example");
+    const audio = page.locator("audio");
+    const next = page.locator("#btn-next");
+    await button(page, "Play all").first().click();
+    await expect(audio).toHaveJSProperty("paused", false);
+    await next.click();
+    await expect(page.locator(".track-title")).toHaveText("Amber");
+    await expect(audio).toHaveJSProperty("paused", false);
+    await expect(next).toBeFocused();
+    await page.keyboard.down("Space");
+    await page.keyboard.down("Space");
+    await page.keyboard.up("Space");
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(page.locator(".track-title")).toHaveText("Amber");
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(audio).toHaveJSProperty("paused", false);
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#btn-more")).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(next).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(page.locator(".track-title")).toHaveText("Blue");
+    await expect(audio).toHaveJSProperty("paused", false);
+
+    await page.locator("#btn-list-collapse").click();
+    await page.keyboard.press("Space");
+    await expect(audio).toHaveJSProperty("paused", true);
+    await expect(page.locator("#btn-list-collapse")).toHaveAttribute("aria-pressed", "true");
+    const input = page.getByLabel("Search queue");
+    await input.press("Space");
+    await expect(input).toHaveValue(" ");
+    await button(page, "Settings").click();
+    await expect(page.locator("#configsModal")).toBeFocused();
+    const toggle = page.locator("#switch-private");
+    await toggle.press("Space");
+    await expect(toggle).toBeChecked();
+    await expect(audio).toHaveJSProperty("paused", true);
+});
+
+test("Portuguese playback menus fit the screen and keep the timer label intact", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "languages", { value: ["pt-BR"] }));
+    await page.goto("#/search/Example");
+    await button(page, "Reproduzir Moon").click();
+    await expect(page.locator(".track-title")).toHaveText("Moon");
+    for (const width of [320, 360, 1280]) {
+        await page.setViewportSize({ width, height: 680 });
+        await page.locator("#btn-more").click();
+        const menu = page.locator("#menu-more");
+        await expect(menu).toBeVisible();
+        const timer = menu.getByLabel("Temporizador");
+        await timer.selectOption("-1");
+        await expect(timer).toHaveValue("-1");
+        await expect(menu.getByText("Temporizador", { exact: true })).toBeVisible();
+        expect(await menu.evaluate(el => {
+            const rect = el.getBoundingClientRect();
+            const label = el.querySelector(".sleep-timer span");
+            return rect.left >= 0 && rect.right <= innerWidth && el.scrollWidth <= el.clientWidth &&
+                label.offsetHeight <= parseFloat(getComputedStyle(label).lineHeight) + 1;
+        })).toBe(true);
+        await page.locator("#btn-more").click();
+    }
+});
+
+test("settings group all controls in two desktop columns and stack on mobile", async ({ page }) => {
+    await page.goto("#/playlist");
+    await button(page, "Settings").click();
+    const modal = page.locator("#configsModal");
+    await modal.locator("#language").selectOption("pt");
+    const groups = modal.locator(".settings-group");
+    await expect(groups.locator("h3")).toHaveText(["Aparência e idioma", "Reprodução", "Seções da página inicial",
+        "Filtros padrão", "Mídias offline", "Dados e backups"]);
+    await expect(modal.getByRole("switch")).toHaveCount(6);
+    await expect(modal.locator("[id^=default-]")).toHaveCount(7);
+    await expect(modal.getByRole("switch", { name: "Baixar áudio automaticamente ao reproduzir músicas ou vídeos", exact: true })).toBeVisible();
+    await expect(modal.locator("input[type=file]")).toBeVisible();
+    await expect(button(modal, "Apagar todos os dados")).toBeEnabled();
+    expect(await modal.locator(".modal-dialog").evaluate(el => el.clientWidth)).toBeGreaterThan(800);
+    expect(await groups.evaluateAll(nodes => nodes[0].offsetTop === nodes[1].offsetTop)).toBe(true);
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(await groups.evaluateAll(nodes => nodes.every((el, index) =>
+        (!index || el.offsetTop > nodes[index - 1].offsetTop) && el.scrollWidth <= el.clientWidth))).toBe(true);
+    await modal.locator("#default-anime").selectOption("All");
+    await button(modal, "Restaurar filtros").click();
+    await expect(modal.locator("#default-anime")).toHaveValue("Type");
+    await modal.locator("#clear-category").selectOption("downloads");
+    await expect(modal.getByText("Todos os downloads, incluindo os protegidos")).toBeVisible();
+    await modal.locator("#language").selectOption("es");
+    await expect(groups.first().locator("h3")).toHaveText("Apariencia e idioma");
+    expect(await modal.locator(".modal-body").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
 test("season changes keep Share visible and request only the final choice", async ({ page }) => {
     const calls = [];
     page.on("request", request => {

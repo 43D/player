@@ -15,8 +15,9 @@ Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por
 | Rever as músicas que você mais ouviu | Na página inicial, escolha **Abrir resumo**. Selecione um período, compare escutas ou crie uma playlist na ordem exibida. |
 | Organizar a biblioteca | Acesse **Favoritas** e **Mídias offline** na barra de navegação. Ao editar uma playlist, escolha uma categoria ou fixe a lista na página inicial. Use as setas para mudar a ordem manual. |
 | Encontrar novas músicas | Em **Descobertas**, ative **Com base no que ouvi** para receber até 50 sugestões e, se quiser, oculte as faixas já ouvidas. Na busca, salve uma pesquisa com a estrela ou compartilhe os filtros pelo link. |
-| Controlar a reprodução | Em **Configurações**, escolha se o player deve pular faixas indisponíveis, retomar ao recuperar a conexão ou pausar o histórico. O temporizador também pode parar ao fim da faixa ou da fila. |
-| Personalizar a interface | Em **Configurações**, escolha idioma, tema, cor de destaque, filtros padrão e a ordem das seções da página inicial. |
+| Controlar a reprodução | Em **Configurações → Reprodução**, escolha se o player deve pular faixas indisponíveis, retomar ao recuperar a conexão ou pausar o histórico. O temporizador também pode parar ao fim da faixa ou da fila. |
+| Usar o teclado | Por padrão, **Espaço** pausa ou retoma a música após um clique. Se usar **Tab** para chegar a um botão, **Espaço** aciona esse botão. |
+| Personalizar a interface | Em **Configurações → Aparência e idioma**, escolha o tema, a cor de destaque e o idioma. Os blocos **Filtros padrão** e **Seções da página inicial** permitem ajustar cada página. |
 
 A interface está disponível em português brasileiro, inglês e espanhol. Na primeira visita, o player usa as preferências de idioma do navegador.
 
@@ -35,16 +36,16 @@ Em **Configurações → Dados e backups → Revisar armazenamento e faixas**, c
 ## Ouvir sem conexão
 
 1. Abra o site enquanto estiver online para instalar a interface. Use o botão **Baixar áudio para ouvir offline** ao lado de uma música, na fila ou na barra de reprodução. Você pode salvar uma faixa sem iniciar a reprodução.
-2. Para salvar automaticamente, ative **Configurações → Salvar áudio automaticamente**. Se já houver uma faixa tocando, o download começa na hora. Guarde apenas conteúdo que você tem permissão para armazenar.
+2. Em **Configurações → Mídias offline**, ative **Baixar áudio automaticamente ao reproduzir músicas ou vídeos**. Se já houver uma faixa tocando, o download começa na hora. Guarde apenas conteúdo que você tem permissão para armazenar.
 3. Confira as faixas salvas em **Mídias offline** na navegação principal. Uma marca de verificação indica que a faixa está disponível neste navegador. Mesmo durante a exibição de vídeos, o player baixa apenas o arquivo de áudio separado. Se ele estiver ausente, o botão fica desativado.
 4. Para manter uma faixa baixada automaticamente, toque na nuvem ao lado dela. O player protege a cópia existente sem baixar o áudio de novo.
 
 ### Espaço para downloads
 
-- **Downloads automáticos** têm limite inicial de **500 MiB**. Em **Configurações**, informe o novo valor em MiB e escolha **Aplicar limite**. Quando uma nova faixa precisa de espaço ou você reduz o limite, o player remove primeiro os downloads automáticos mais antigos. Desativar o salvamento automático interrompe os downloads automáticos em andamento e preserva os anteriores.
+- **Downloads automáticos** têm limite inicial de **500 MiB**. Em **Configurações → Mídias offline**, informe o novo valor em MiB e escolha **Aplicar limite**. Quando uma nova faixa precisa de espaço ou você reduz o limite, o player remove primeiro os downloads automáticos mais antigos. Desativar o salvamento automático interrompe os downloads automáticos em andamento e preserva os anteriores.
 - **Downloads manuais e protegidos** dependem do espaço disponível no navegador. O player não impõe um limite a eles nem os remove na limpeza automática. As faixas salvas antes desta atualização ficam protegidas porque a versão anterior não registrava como tinham sido baixadas.
 - **Mídias offline** e **Configurações** mostram quanto resta do limite automático e, quando o navegador informa a cota, uma estimativa do espaço livre para o site. A cota pode ser diferente do espaço livre no dispositivo. Use a seta circular para atualizar a estimativa.
-- Para liberar espaço em **Configurações → Dados e backups**, selecione **Downloads automáticos** ou **Todos os downloads, incluindo os protegidos** e confirme a exclusão.
+- Para liberar espaço em **Configurações → Dados e backups**, selecione **Downloads automáticos** ou **Todos os downloads** e confirme a exclusão. A segunda opção inclui as faixas protegidas.
 
 O salvamento pode consumir dados adicionais e depende de o servidor permitir a leitura e o armazenamento da mídia. Uma resposta parcial, bloqueada ou com `no-store` fica de fora. O navegador pode descartar dados locais. Os backups JSON guardam as referências às mídias e não incluem os arquivos de áudio ou vídeo.
 

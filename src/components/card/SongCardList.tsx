@@ -45,10 +45,7 @@ function SongRow({ song, add, remove, detail, move, selection }: {
                 checked={selection.ids.has(id)} onChange={() => selection.toggle(id)} />}
             {move && !selection && <MoveTrack id={song.annSongId} move={move} />}
             <button className="btn play-now px-3 border-end rounded-0" aria-label={t.play + " " + song.songName}
-                onClick={event => {
-                    if (event.detail) event.currentTarget.blur();
-                    player.playCollection([song.annSongId]);
-                }}><i className="bi bi-play-fill" /></button>
+                onClick={() => player.playCollection([song.annSongId])}><i className="bi bi-play-fill" /></button>
             <button className="btn flex-grow-1 text-truncate text-start px-2" data-bs-toggle="collapse" data-bs-target={"#" + target}>
                 {detail && <small className="recap-detail d-block text-truncate" title={detail}>{detail}</small>}
                 {favorites.has(id) && <i className="bi bi-heart-fill me-1" title={t.favorite} />}

@@ -10,9 +10,8 @@ export default function LayoutSettings() {
         configure({ homeOrder: order });
     }
 
-    return <fieldset>
-        <legend className="h6">{t.homeSections}</legend>
-        {homeOrder.map((key, index) => <div key={key} className="d-flex align-items-center gap-2 mb-1">
+    return <>
+        {homeOrder.map((key, index) => <div key={key} className="d-flex align-items-center gap-2 mb-2">
             <label className="me-auto">
                 <input type="checkbox" className="form-check-input me-2"
                     checked={key === "discovery" ? !disableDiscovery : !hiddenSections.includes(key)}
@@ -25,20 +24,20 @@ export default function LayoutSettings() {
             <button disabled={index === homeOrder.length - 1} className="btn btn-sm btn-outline-secondary"
                 aria-label={t.moveDown + " " + t[key]} onClick={() => move(index, 1)}>↓</button>
         </div>)}
-        <div className="row mt-2">
-            <label className="col-sm-6 small">{t.showCount}
+        <div className="d-grid gap-2 mt-3">
+            <label className="small">{t.showCount}
                 <select value={discoveryCount} onChange={e => configure({ discoveryCount: Number(e.target.value) })}
-                    className="form-select form-select-sm">
+                    className="form-select form-select-sm mt-1">
                     {Array.from({ length: 50 }, (_, i) => <option key={i}>{i + 1}</option>)}
                 </select>
             </label>
-            <label className="col-sm-6 small">{t.animeTitles}
-                <select className="form-select form-select-sm" value={japaneseTitles ? "jp" : "en"}
+            <label className="small">{t.animeTitles}
+                <select className="form-select form-select-sm mt-1" value={japaneseTitles ? "jp" : "en"}
                     onChange={e => configure({ japaneseTitles: e.target.value === "jp" })}>
                     <option value="en">{t.english}</option>
                     <option value="jp">{t.japanese}</option>
                 </select>
             </label>
         </div>
-    </fieldset>;
+    </>;
 }

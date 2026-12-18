@@ -25,6 +25,8 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 
 ### Changed
 
+- Settings now groups preferences into six sections, with two columns on desktop. The playback menu adapts to translated timer labels on small screens.
+- Space pauses or resumes playback after a button click. When you use Tab to focus a button, Space still activates it.
 - Home highlights your ten most played songs this year and links to the full Recap. Sections keep their spacing when reordered.
 - The playback bar distinguishes song titles from artist names. The anime title is optional and hidden by default on small screens. Mobile controls stay round and the volume percentage stays on one line.
 - Recap measures time spent listening. Older entries without measured time use estimates based on track duration. Sorting by anime, artist or composer groups tracks and preserves their order in new playlists.

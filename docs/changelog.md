@@ -1,33 +1,47 @@
 # [Anime Song Player](https://43d.github.io/player/)
 
+## Release candidate · 2026-12-18
 
-## Unreleased · devs
+This candidate is under review. GitHub Pages deployment remains manual. See the [release roadmap](./ROADMAP-RC.md) for open issues, validation results and future proposals.
 
-* Import legacy songs, playlists and the queue from SuperPlayer. Back up and restore the local library, settings and listening history.
-* Reorder tracks, undo queue changes, resume playback, switch media sources and use a sleep timer.
-* Add favorites, playlist descriptions, local cover images, batch actions and playlist filters.
-* Measure listening time and add weekly, monthly and lifetime Recaps with rankings, charts, comparisons and image export.
-* Expand search, group actions, artist credits, anime profiles and season navigation.
-* Customize the Home layout, keyboard shortcuts and language detection.
-* Cache the app for offline browsing, show updates, virtualize long lists and run browser tests in CI.
-* Detect the browser language on first use. Switch between English, Brazilian Portuguese and Spanish in Settings without interrupting playback.
-* Add any queued track to a new or existing playlist. Label the back button “Close queue” to distinguish it from “Clear queue”.
-* Keep Share visible and disabled while the season selection is pending or invalid.
-* Group Recap tracks by anime, artist or composer and preserve the displayed order in playback and new playlists.
-* Restore queue navigation, playback recovery, keyboard shortcuts and Media Session controls.
-* Add playlist editing, ordered playback and JSON backup import with conflict handling.
-* Fix search URLs, artist role filters, anime profiles without songs and shareable season URLs.
-* Replace local season files with API requests. Retire local catalog pages and temporary promotions.
-* Migrate legacy preferences and add light, dark and system themes, optional Discovery and playlists on Home.
-* Show the current year's ten most played songs on Home and link to the full Recap.
-* Add yearly, seasonal and custom Recaps with local play counts, listening time and sortable songs.
-* Create playlists directly from a Recap, the queue or a song. Use Bootstrap for playlist dialogs.
-* Add six accent colors and per-page filter defaults. Distinguish tabs, filters and actions.
-* Debounce season changes, fit video between the toolbars and proxy ANN XML through Vite during development.
-* Keep Home sections evenly spaced in any order and label the annual ranking as personal.
-* Keep playback buttons round on mobile, align song actions and display the volume percentage on a single line.
-* Distinguish the song title from the artist and let users choose when to show the anime title in the player.
-* Restore manual GitHub Pages deployment and move project documentation to `docs/`.
+### Added
+
+- Save the queue, a group of search results, a season or a Recap as a playlist in the displayed order. Add individual tracks from the queue to new or existing playlists.
+- Reorder tracks by dragging or using the keyboard. Undo queue changes, repeat a track, resume playback, switch sources and set a sleep timer.
+- Mark favorites, edit playlist descriptions and covers, duplicate playlists, filter tracks and manage selections in bulk.
+- Explore personal listening history by week, month, season, year, custom dates or all time. Compare periods, view rankings and activity charts, and export a summary image.
+- Filter by anime, song, artist, composer, song type, year, season and format. Browse an entire year of releases, artist credits, anime galleries and public statistics.
+- Choose English, Brazilian Portuguese or Spanish, with browser language detection on first use. Customize the theme, accent color, default filters, Home sections and keyboard shortcuts.
+- Reopen the app offline to browse local playlists and history. The player now indicates connection loss and available updates. Streaming still requires an internet connection.
+
+### Changed
+
+- Home highlights your ten most played songs this year and links to the full Recap. Sections keep their spacing when reordered.
+- The playback bar distinguishes song titles from artist names. The anime title is optional and hidden by default on small screens. Mobile controls stay round and the volume percentage stays on one line.
+- Recap measures time spent listening. Older entries without measured time use estimates based on track duration. Sorting by anime, artist or composer groups tracks and preserves their order in new playlists.
+- Season requests wait for the selection to settle. Share stays visible and disabled while the selection is pending or invalid. Search and season results are cached briefly, and long lists render in sections.
+- Season data now comes from the API. Retired the local season files, legacy catalog pages and temporary promotions.
+
+### Data and migration
+
+- Import songs and playlists from SuperPlayer in the same browser profile and site origin. The old queue is imported only when the current queue is empty. Legacy preferences are converted automatically. Old play counts are excluded.
+- Export a single playlist, all playlists or a full local backup. Restoring a full backup merges songs, playlists and history, then replaces the queue and settings after confirmation. Audio and video files are excluded.
+
+### Fixed
+
+- Restored queue navigation, playback fallback, keyboard shortcuts and Media Session controls. Clarified the difference between closing and clearing the queue.
+- Fixed the first-playlist shortcut, search URLs with special characters, artist role filters, anime profiles without tracks and shared season links.
+- Fitted video between the navigation and playback bars. The Vite development server now proxies ANN XML requests.
+
+### Testing and deployment
+
+- Added Playwright tests for Chromium and Firefox and GitHub Actions checks for tests, lint and production builds. Restored manual GitHub Pages deployment and moved project documentation to `docs/`.
+
+### Known issues
+
+- The Firefox reconnection test failed in [CI run #1](https://github.com/43D/player/actions/runs/50285844279/job/155103462638) and [CI run #2](https://github.com/43D/player/actions/runs/50293187110/job/155128243439). The cause is still under investigation.
+- Connection loss can advance the queue past the intended track. Undoing a queue clear restores the tracks but can lose the playback position.
+- Queue contents and actual playback volume can differ across tabs. Duplicate history records in a backup can inflate Recap totals. See [items 1–10](./ROADMAP-RC.md#1-correções-prioritárias) for details.
 
 ## (13/01/2025)
 * Update links AMQ

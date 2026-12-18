@@ -411,6 +411,81 @@ test("opt-in saves a complete track and plays it after an offline reload", async
     await expect.poll(() => page.locator("audio").evaluate(el => el.currentSrc.startsWith("blob:") && el.currentTime > 0)).toBe(true);
 });
 
+test("favorites and offline media are direct navigation links at mobile and desktop widths", async ({ page }) => {
+    await page.goto("#/playlist");
+    const nav = page.locator("nav.navbar");
+    for (const width of [320, 390, 768, 992, 1200, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const [name, path] of [["Favorites", "/favorites"], ["Offline media", "/offline"]]) {
+            const link = nav.getByRole("link", { name, exact: true });
+            await link.click();
+            await expect(link).toHaveAttribute("aria-current", "page");
+            await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+            expect(new URL(page.url()).hash).toBe("#" + path);
+        }
+        expect(await nav.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+    }
+});
+
+test("manual download works without autoplay or automatic storage and updates every track button", async ({ page }) => {
+    await page.goto("#/search/Example");
+    const row = page.locator('main [data-track="1"]').first();
+    await button(row, "Download audio for offline listening · Moon").click();
+    await expect(button(row, "Available offline · Moon")).toBeDisabled();
+    expect(await records(page, "listened")).toHaveLength(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.configs).offlineMedia)).toBe(false);
+    await button(page, "Play all").first().click();
+    await expect(button(page.locator("footer"), "Available offline · Moon")).toBeDisabled();
+    await page.locator("#btn-list-collapse").click();
+    const queue = page.locator("ol.list-group");
+    await button(queue, "Download audio for offline listening · Amber").click();
+    await expect(button(queue, "Available offline · Amber")).toBeDisabled();
+    await page.locator("nav").getByRole("link", { name: "Offline media" }).click();
+    await expect(page.locator("main .play-now")).toHaveCount(2);
+    expect((await records(page, "media")).map(row => [row.annSongId, row.video])).toEqual([[1, false], [2, false]]);
+});
+
+test("video playback only downloads separate audio, and skips video-only tracks", async ({ page }) => {
+    const mixed = [{ ...songs[0], HQ: "moon.webm" }, { ...songs[1], HQ: "amber.webm", audio: null }];
+    await page.route("**/api/search_request", route => route.fulfill({ json: mixed }));
+    const downloads = [];
+    page.on("request", request => {
+        if (request.resourceType() === "fetch" && request.url().includes(".animemusicquiz.com/")) {
+            downloads.push(new URL(request.url()).pathname);
+        }
+    });
+    await page.goto("#/search/Example");
+    await expect(button(page, "No separate audio track available · Amber")).toBeDisabled();
+    await button(page, "Settings").click();
+    await page.locator("#switch-offline-media").check();
+    await page.keyboard.press("Escape");
+    await page.locator("#btn-more").click();
+    await page.getByLabel("720p", { exact: true }).check();
+    await page.locator("#btn-more").click();
+    await button(page, "Play all").first().click();
+    await expect.poll(() => page.locator("video").evaluate(el => el.currentSrc)).toContain("moon.webm");
+    await expect.poll(async () => (await records(page, "media")).length).toBe(1);
+    await page.locator("#btn-next").click();
+    await expect.poll(() => page.locator("video").evaluate(el => el.currentSrc.endsWith("/amber.webm") && el.currentTime > 0)).toBe(true);
+    expect(downloads).toEqual(["/track1.mp3"]);
+    const saved = await records(page, "media");
+    expect(saved).toHaveLength(1);
+    expect(saved[0].url).toContain("track1.mp3");
+    expect(saved[0].video).toBe(false);
+});
+
+test("a video response cannot be stored as audio even on an mp3 URL", async ({ page }) => {
+    await page.route("**/track1.mp3", route => route.fulfill({
+        contentType: "video/webm", headers: { "Access-Control-Allow-Origin": "*" }, body: "unexpected video",
+    }));
+    await page.goto("#/search/Example");
+    const action = button(page, "Download audio for offline listening · Moon");
+    await action.click();
+    await expect(page.getByText(/Could not save this track offline/)).toBeVisible();
+    await expect(action).toBeEnabled();
+    expect(await records(page, "media")).toHaveLength(0);
+});
+
 test("upgrade a v1 copy without losing songs, legacy data, favorites, queue or plays", async ({ page }) => {
     await page.goto("/manifest.json");
     await page.evaluate(tracks => new Promise((resolve, reject) => {
@@ -574,7 +649,6 @@ test("pin, categorize and reorder playlists with permitted anime artwork", async
     const form = page.locator("#playlist-create");
     await form.getByLabel("Category").fill("Road");
     await form.getByLabel("Pin to Home").check();
-    page.once("dialog", dialog => dialog.accept());
     await button(form, "Use anime covers").click();
     await expect(form.locator("img")).toHaveCount(1);
     await button(form, "Save").click();

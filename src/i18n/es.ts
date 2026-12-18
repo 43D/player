@@ -424,7 +424,7 @@ export const es: typeof en = {
     skipMissing: "Saltar canciones no disponibles",
     reconnect: "Reanudar al recuperar la conexión",
     privateListening: "Pausar el historial de reproducción",
-    offlineMedia: "Guardar medios al escuchar (hasta 500 MiB). Activa solo para contenido que tienes permiso para guardar.",
+    offlineMedia: "Guardar audio automáticamente al reproducir canciones o vídeos (hasta 500 MiB). Activa esta opción solo para contenido que tienes permiso para guardar.",
     endTrack: "Final de la canción",
     endQueue: "Final de la cola",
     stopRetry: "Cancelar la reanudación automática",
@@ -448,7 +448,6 @@ export const es: typeof en = {
     pinList: "Fijar en Inicio",
     manualOrder: "Orden manual",
     createArt: "Usar portadas de anime",
-    artConsent: "Usa enlaces a imágenes de anime solo con permiso. ¿Reemplazar la portada actual?",
     noArt: "No hay imágenes disponibles. Abre la página de un anime para cargar su portada.",
 
     genres: "Géneros de anime",
@@ -468,5 +467,9 @@ export const es: typeof en = {
 
     removeMarked: "Eliminar",
 
-    offlineHelp: "En Ajustes, activa el guardado de medios y escucha una canción en línea para guardarla en este dispositivo.",
+    offlineHelp: "Usa el botón de descarga junto a la canción o activa el guardado automático de audio en Ajustes.",
+    downloadAudio: "Descargar audio para escuchar sin conexión",
+    downloadingAudio: "Descargando audio",
+    savedOffline: "Disponible sin conexión",
+    noAudio: "Esta canción no tiene audio por separado",
 };

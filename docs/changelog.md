@@ -7,8 +7,8 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 ### Added
 
 - Search and select multiple tracks in the queue, review this tab’s listening history, choose how to handle unavailable tracks and set the timer to a track or queue boundary.
-- Open Favorites or Offline media from Playlists. Organize lists by category, pin them to Home, reorder them manually and create covers from permitted anime artwork.
-- Opt in to local media storage during playback. The player keeps one complete version per track up to 500 MiB, subject to available space and server restrictions. Backups exclude media.
+- Open Favorites and Offline media directly from the navigation bar. Organize lists by category, pin them to Home, reorder them manually and preview covers from anime artwork before saving.
+- Download individual tracks for offline listening or enable automatic downloads. Both options save only the separate audio file, even during video playback. The 500 MiB limit, available space and server restrictions apply. Backups exclude media.
 - Review backup conflicts, storage estimates, unused songs and unavailable tracks. Pause history recording or remove a single play.
 - Compare the previous period and ranking changes, view annual highlights and song type or genre statistics, and export the displayed order as CSV.
 - Personalize Discovery locally, hide heard songs, save searches and share filtered links.

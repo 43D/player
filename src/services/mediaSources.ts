@@ -15,6 +15,23 @@ export function fileName(raw: unknown) {
     if (name && /^[\w-]+\.(mp3|webm|mp4|ogg|m4a|opus)$/i.test(name)) return name;
 }
 
+// Playback may fall back to video. Offline downloads must use a dedicated audio file.
+export function audioFileName(raw: unknown) {
+    const name = fileName(raw);
+    return name && /\.(mp3|ogg|m4a|opus)$/i.test(name) ? name : undefined;
+}
+
+function sourceURL(name: string, server: Server, hostname: string) {
+    const [domain, path] = hosts[server];
+    const base = hostname.endsWith(".discordsays.com") ? hostname + "/" + path : domain;
+    return "https://" + base + "/" + name;
+}
+
+export function offlineAudioURL(song: Pick<JsonSong, "audio">, server: Server, hostname: string) {
+    const name = audioFileName(song.audio);
+    return name && sourceURL(name, server, hostname);
+}
+
 export function mediaSources(song: Pick<JsonSong, "audio" | "MQ" | "HQ">, quality: Quality,
     server: Server, hostname: string): MediaSource[] {
     const order: Quality[] = quality === "AQ" ? ["AQ", "MQ", "HQ"] :
@@ -25,9 +42,7 @@ export function mediaSources(song: Pick<JsonSong, "audio" | "MQ" | "HQ">, qualit
         const name = fileName(key === "AQ" ? song.audio : song[key]);
         if (!name) continue;
         for (const host of servers) {
-            const [domain, path] = hosts[host];
-            const base = hostname.endsWith(".discordsays.com") ? hostname + "/" + path : domain;
-            const url = "https://" + base + "/" + name;
+            const url = sourceURL(name, host, hostname);
             if (!result.some(src => src.url === url)) result.push({ url, video: key !== "AQ", quality: key, server: host });
         }
     }

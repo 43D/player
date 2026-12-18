@@ -422,7 +422,7 @@ export const en = {
     skipMissing: "Skip unavailable songs",
     reconnect: "Resume playback when back online",
     privateListening: "Pause listening history",
-    offlineMedia: "Save media as you listen (up to 500 MiB). Enable only for content you have permission to store.",
+    offlineMedia: "Automatically save audio while playing, even during videos (up to 500 MiB). Enable only for content you have permission to store.",
     endTrack: "End of track",
     endQueue: "End of queue",
     stopRetry: "Cancel automatic resume",
@@ -446,7 +446,6 @@ export const en = {
     pinList: "Pin to Home",
     manualOrder: "Manual order",
     createArt: "Use anime covers",
-    artConsent: "Use links to anime artwork only with permission. Replace the current cover?",
     noArt: "No artwork available. Open an anime page to load its cover first.",
 
     genres: "Anime genres",
@@ -466,5 +465,9 @@ export const en = {
 
     removeMarked: "Remove",
 
-    offlineHelp: "In Settings, enable saving media and play a song online to save it on this device.",
+    offlineHelp: "Use the download button next to a song or enable automatic audio saving in Settings.",
+    downloadAudio: "Download audio for offline listening",
+    downloadingAudio: "Downloading audio",
+    savedOffline: "Available offline",
+    noAudio: "No separate audio track available",
 };

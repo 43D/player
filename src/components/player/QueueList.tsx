@@ -1,4 +1,5 @@
 import Windowed from "../Windowed";
+import DownloadAudio from "../card/DownloadAudio";
 import { secondToTimer } from "../../services/mediaSources";
 import MoveTrack from "../card/MoveTrack";
 import { useConfig, useMessages } from "../../services/preferences";
@@ -90,12 +91,15 @@ export default function QueueList({ close }: { close: () => void }) {
                             ? <Link className="link-body-emphasis" to={"/artist/" + song.artists[0].id}>{song.songArtist}</Link>
                             : song.songArtist} · <Link className="link-body-emphasis" to={"/anime/" + song.annId}>{(japaneseTitles && song.animeJPName) || song.animeENName || song.animeJPName}</Link></div>}
                     </div>
-                    <button className="btn btn-sm flex-shrink-0" disabled={!song} title={t.addPlaylist} aria-label={t.addPlaylist}
-                        onClick={() => setAdding(song)}><i aria-hidden="true" className="bi bi-plus-circle" />
-                        <span className="d-none d-lg-inline ms-1">{t.addPlaylist}</span>
-                    </button>
-                    {!selected && <button className="btn btn-sm" title={t.playNext} aria-label={t.playNext} onClick={() => player.add(id, true)}><i className="bi bi-node-plus" /></button>}
-                    <button className="btn btn-sm" aria-label={t.removeQueue} title={t.removeQueue} onClick={() => player.remove(id)}><i className="bi bi-x-lg" /></button>
+                    <div className="queue-actions gap-1 gap-md-3">
+                        {song && <DownloadAudio song={song} />}
+                        <button className="btn btn-sm flex-shrink-0" disabled={!song} title={t.addPlaylist} aria-label={t.addPlaylist}
+                            onClick={() => setAdding(song)}><i aria-hidden="true" className="bi bi-plus-circle" />
+                            <span className="d-none d-lg-inline ms-1">{t.addPlaylist}</span>
+                        </button>
+                        {!selected && <button className="btn btn-sm" title={t.playNext} aria-label={t.playNext} onClick={() => player.add(id, true)}><i className="bi bi-node-plus" /></button>}
+                        <button className="btn btn-sm" aria-label={t.removeQueue} title={t.removeQueue} onClick={() => player.remove(id)}><i className="bi bi-x-lg" /></button>
+                    </div>
                 </li>;
             })}
         </ol>}</Windowed>}

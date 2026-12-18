@@ -1,4 +1,5 @@
 import Windowed from "../Windowed";
+import DownloadAudio from "./DownloadAudio";
 import { useContext } from "react";
 import { Membership, type Selection } from "./membership";
 import { toggleFavorite } from "../../services/database/playlists";
@@ -56,6 +57,7 @@ function SongRow({ song, add, remove, detail, move, selection }: {
                 {song.songName} <small className="text-body-secondary">· {song.songArtist}</small>
             </button>
             <small className="text-body-secondary px-2">{song.songLength ? secondToTimer(song.songLength) : "–"}</small>
+            <DownloadAudio song={song} />
             <div className="dropdown">
                 <button className="btn px-3 border-start rounded-0" aria-label={t.songOptions} data-bs-toggle="dropdown"><i className="bi bi-three-dots" /></button>
                 <ul className="dropdown-menu dropdown-menu-end">

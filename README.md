@@ -13,7 +13,7 @@ Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por
 | Encontrar músicas | Pesquise por anime, faixa, artista ou compositor. Em **Temporada**, escolha uma estação ou o ano inteiro. |
 | Montar uma playlist | Adicione as faixas à **Fila**, arraste para ordenar e escolha **Salvar como playlist**. Também é possível criar uma playlist a partir de um grupo de resultados. |
 | Rever as músicas que você mais ouviu | Na página inicial, escolha **Abrir resumo**. Selecione um período, compare escutas ou crie uma playlist na ordem exibida. |
-| Organizar a biblioteca | Abra **Playlists** para acessar as favoritas e as mídias offline. Ao editar uma playlist, escolha uma categoria ou fixe a lista na página inicial. Use as setas para mudar a ordem manual. |
+| Organizar a biblioteca | Acesse **Favoritas** e **Mídias offline** na barra de navegação. Ao editar uma playlist, escolha uma categoria ou fixe a lista na página inicial. Use as setas para mudar a ordem manual. |
 | Encontrar novas músicas | Em **Descobertas**, ative **Com base no que ouvi** para receber até 50 sugestões e, se quiser, oculte as faixas já ouvidas. Na busca, salve uma pesquisa com a estrela ou compartilhe os filtros pelo link. |
 | Controlar a reprodução | Em **Configurações**, escolha se o player deve pular faixas indisponíveis, retomar ao recuperar a conexão ou pausar o histórico. O temporizador também pode parar ao fim da faixa ou da fila. |
 | Personalizar a interface | Em **Configurações**, escolha idioma, tema, cor de destaque, filtros padrão e a ordem das seções da página inicial. |
@@ -34,9 +34,10 @@ Em **Configurações → Dados e backups → Revisar armazenamento e faixas**, c
 
 ## Ouvir sem conexão
 
-1. Abra o site enquanto estiver online para instalar a interface. Em **Configurações**, ative **Salvar mídia ao ouvir** apenas para conteúdo que você tem permissão para guardar.
-2. Reproduza a faixa e aguarde o download completo. Se ativar a opção durante a reprodução, o player começa a salvar a faixa em andamento. Confira as cópias disponíveis em **Playlists → Mídias offline**. O player salva uma versão por música neste navegador.
-3. Para liberar espaço, selecione **Mídias offline** na limpeza por categoria das configurações. Desativar o salvamento interrompe novos downloads e preserva os anteriores.
+1. Abra o site enquanto estiver online para instalar a interface. Use o botão **Baixar áudio para ouvir offline** ao lado de uma música, na fila ou na barra de reprodução. Você pode salvar uma faixa sem iniciar a reprodução.
+2. Para salvar automaticamente, ative **Configurações → Salvar áudio automaticamente**. Se já houver uma faixa tocando, o download começa na hora. Guarde apenas conteúdo que você tem permissão para armazenar.
+3. Confira as faixas salvas em **Mídias offline** na navegação principal. Uma marca de verificação indica que a faixa está disponível neste navegador. Mesmo durante a exibição de vídeos, o player baixa apenas o arquivo de áudio separado. Se ele estiver ausente, o botão fica desativado.
+4. Para liberar espaço, escolha **Mídias offline** na limpeza por categoria das configurações. Desativar o salvamento automático interrompe apenas os downloads automáticos em andamento e preserva os anteriores.
 
 O limite é de 500 MiB por origem, sujeito ao espaço do navegador. O salvamento pode consumir dados adicionais e depende de o servidor permitir a leitura e o armazenamento da mídia. Uma resposta parcial, bloqueada ou com `no-store` fica de fora. O navegador pode descartar dados locais. Os backups JSON guardam as referências às mídias e não incluem os arquivos de áudio ou vídeo.
 

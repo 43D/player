@@ -29,7 +29,7 @@ export default function PlaylistCreateModal({ playlist, source, close }: Props) 
     const [error, setError] = useState("");
 
     async function generate() {
-        if (!ids || !confirm(t.artConsent)) return;
+        if (!ids?.length) return;
         setBusy(true);
         setError("");
         try {

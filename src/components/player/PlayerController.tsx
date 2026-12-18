@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import DownloadAudio from "../card/DownloadAudio";
 import { player, usePlayback } from "../../services/player";
 import { configure, useConfig, useMessages } from "../../services/preferences";
 import { secondToTimer } from "../../services/mediaSources";
@@ -59,6 +60,7 @@ export default function PlayerController({ panel, toggle }: Props) {
                                     {artistName}
                                 </Link> : <span className="text-truncate" title={artistName}>{artistName}</span>}
                             </span>}
+                            <DownloadAudio song={song} />
                         </div>
                         {config.playerAnime !== "never" && anime && <Link data-mode={config.playerAnime}
                             className="track-anime small" title={anime} to={"/anime/" + song.annId}>

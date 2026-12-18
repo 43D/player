@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { useMessages } from "../../services/preferences";
 import { useState } from "react";
 import { library } from "../../services/database/useDexieDB";
@@ -18,8 +17,6 @@ export default function PlaylistIndex() {
     const [importing, setImporting] = useState(false);
     return <>
         <PageHeader title={t.playlists}>
-            <Link className="btn btn-sm btn-outline-secondary" to="/favorites"><i aria-hidden="true" className="bi bi-heart me-1" />{t.favorite}</Link>
-            <Link className="btn btn-sm btn-outline-secondary" to="/offline"><i aria-hidden="true" className="bi bi-download me-1" />{t.downloads}</Link>
             <CreatePlaylistButton />
             <button className="btn btn-sm btn-outline-secondary" disabled={!query.data} onClick={() => setImporting(true)}>{t.importPlaylist}</button>
         </PageHeader>

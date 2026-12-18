@@ -1,6 +1,6 @@
 import { liveQuery } from "dexie";
 import { recordListen, recordProgress } from "./database/history";
-import { cancelDownloads, saveMedia } from "./database/offline";
+import { cancelAutomaticDownloads, saveAudio } from "./database/offline";
 import { storageKey } from "./database/storageErrors";
 import { getMessages } from "../i18n/index.ts";
 import { useSyncExternalStore } from "react";
@@ -80,7 +80,7 @@ class Player {
         });
         const settings = subscribe(() => {
             this.volume();
-            if (!getConfig().offlineMedia) cancelDownloads();
+            if (!getConfig().offlineMedia) cancelAutomaticDownloads();
             if (getConfig().privateListening) this.pendingPlaylist = undefined;
         });
         const online = () => {
@@ -373,8 +373,8 @@ class Player {
         }, options);
         media.addEventListener("play", startTimeout, options);
         const saveCurrent = () => {
-            if (!this.objectUrl && getConfig().offlineMedia) {
-                void saveMedia(this.queue.current!, source).catch(() => notify(getMessages().offlineFailed));
+            if (!this.objectUrl && this.state.song && getConfig().offlineMedia) {
+                void saveAudio(this.state.song, "automatic", source.server).catch(() => notify(getMessages().offlineFailed));
             }
         };
         const startHistory = () => {

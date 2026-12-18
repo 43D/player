@@ -41,7 +41,7 @@ A retomada no Firefox falhou no [primeiro job](https://github.com/43D/player/act
 
 ## 2. Testes e GitHub Actions
 
-Em 18/12/2026 passaram os [36 testes de lógica](../tests/core.test.mjs), o lint, o build e 56 verificações de navegador em cada ambiente. Os [26 cenários do player](../tests/browser/player.spec.mjs) e os [dois de domínio](../tests/browser/domain.spec.mjs) rodaram no Edge e Firefox no Windows e no Chromium e Firefox no Ubuntu via WSL. Foram usados perfis descartáveis, APIs simuladas e áudio sintetizado. No último job remoto analisado, 17 de 18 verificações passaram. O aviso do Node.js é independente da falha no Firefox.
+Em 18/12/2026 passaram os [37 testes de lógica](../tests/core.test.mjs), o lint, o build e 64 verificações de navegador em cada ambiente. Os [30 cenários do player](../tests/browser/player.spec.mjs) e os [dois de domínio](../tests/browser/domain.spec.mjs) rodaram no Edge e Firefox no Windows e no Chromium e Firefox no Ubuntu via WSL. Foram usados perfis descartáveis, APIs simuladas e áudio sintetizado. No último job remoto analisado, 17 de 18 verificações passaram. O aviso do Node.js é independente da falha no Firefox.
 
 - [ ] **11 · Alta** — Obter uma execução completa do [workflow de verificação](../.github/workflows/checks.yml) com sucesso na candidata. Registrar o commit e o link da execução.
 - [ ] **12 · Média** — Atualizar `actions/checkout` e `actions/setup-node` para versões compatíveis com o ambiente do runner e confirmar que o aviso de descontinuação do Node.js 20 desapareceu.
@@ -86,7 +86,7 @@ Medição local no Edge com 200.009 reproduções sintéticas de cinco músicas.
 
 ## 5. Melhorias funcionais propostas
 
-**Como revisar** · As opções de reprodução ficam nas configurações e no menu de três pontos do player. A página Playlists reúne as favoritas, a ordem manual e as mídias offline. É possível fixar, categorizar e gerar capas na edição da playlist. A capa gerada referencia até quatro imagens disponíveis e requer confirmação de permissão.
+**Como revisar** · As opções de reprodução ficam nas configurações e no menu de três pontos do player. Favoritas e Mídias offline têm acesso direto na navegação. A ordem manual fica em Playlists. É possível fixar, categorizar e gerar capas na edição da playlist. A capa gerada usa até quatro imagens disponíveis e aparece na prévia antes de salvar.
 
 No Recap, a comparação sugere o período anterior do calendário ou o mesmo número de dias para um intervalo personalizado. O ranking compara posições por número de reproduções. Os gêneros dependem dos metadados disponíveis das páginas de anime consultadas. O CSV segue a ordenação da tela. Em Descobertas, a personalização opcional usa afinidade por artista, compositor e anime no navegador.
 
@@ -140,9 +140,9 @@ Avaliar cada proposta separadamente, preservando o funcionamento do site estáti
 - [ ] **59** — Fazer backup automático na nuvem. Depende da integração com um provedor e da autorização do usuário.
 - [ ] **60** — Avaliar um proxy próprio para APIs com restrições de CORS. O proxy do Vite atende apenas ao desenvolvimento.
 - [x] **61** — Permitir reprodução offline de músicas. Verificar permissões de uso, acesso aos arquivos e espaço disponível.
-  - Em **Configurações → Salvar mídia ao ouvir**, a opção começa desligada. Ative apenas para conteúdo com permissão de armazenamento. O acesso técnico por CORS é independente da autorização de uso. Consulte os [termos do serviço de mídia](https://animemusicquiz.com/legal/tos).
-  - Um áudio consultado respondeu HTTP 200, tipo `audio/mpeg` e CORS aberto. Outros arquivos podem ter regras diferentes. O teste ativou a opção durante a reprodução, salvou um áudio sintético, recarregou o site sem rede e verificou o avanço do relógio pela cópia local. Em ensaio separado no Edge, respostas com `no-store` e HTTP 206 ficaram de fora. Limpar as mídias preservou a fila.
-  - O limite local é 500 MiB e uma versão por faixa. O download pode consumir tráfego adicional. A lista fica em **Playlists → Mídias offline**. A limpeza fica em **Dados e backups**. [Instruções e limitações](../README.md#ouvir-sem-conexão).
+  - O botão de download salva o áudio da faixa independentemente da opção **Configurações → Salvar áudio automaticamente**, que começa desligada. Mesmo durante um vídeo, os dois modos usam apenas o arquivo de áudio separado. Ative apenas para conteúdo com permissão de armazenamento. O acesso técnico por CORS é independente da autorização de uso. Consulte os [termos do serviço de mídia](https://animemusicquiz.com/legal/tos).
+  - Um áudio consultado respondeu HTTP 200, tipo `audio/mpeg` e CORS aberto. Outros arquivos podem ter regras diferentes. O teste ativou a opção durante a reprodução, salvou um áudio sintético, recarregou o site sem rede e verificou o avanço do relógio pela cópia local. Os testes de download manual e automático verificaram que o modo de vídeo solicita o áudio separado e que uma resposta com tipo de vídeo é recusada. Em ensaio separado no Edge, respostas com `no-store` e HTTP 206 ficaram de fora. Limpar as mídias preservou a fila.
+  - O limite local é de 500 MiB, com um áudio por faixa. O download pode consumir tráfego adicional. A lista fica em **Mídias offline**, na navegação principal. A limpeza fica em **Dados e backups**. [Instruções e limitações](../README.md#ouvir-sem-conexão).
 - [ ] **62** — Gerar prévias dinâmicas de links no Discord e em redes sociais. Verificar como esses serviços obtêm os metadados de cada página.
 - [ ] **63** — Traduzir sinopses automaticamente. Depende de um catálogo multilíngue ou serviço de tradução.
 

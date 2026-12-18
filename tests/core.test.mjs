@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { catalog, getMessages, seasonText, setLanguage, songTypeText } from "../src/i18n/index.ts";
 import { coverUrl, importPlan, serializeBackup, parseBackup } from "../src/services/database/backup.ts";
-import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
+import { fileName, mediaSources, offlineAudioURL, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
 import { recapCSV, previousDates, countPlays, entityRanking, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
 import { filters, languages, readConfig } from "../src/services/settings.ts";
@@ -51,6 +51,16 @@ test("reject unavailable media and deduplicate identical URLs on Discord", () =>
     assert.deepEqual(sources.map(s => s.url), ["american", "american2", "europe"].map(host =>
         "https://asp.discordsays.com/" + host + "/v.webm"));
     assert.deepEqual(mediaSources({ audio: null, MQ: null, HQ: null }, "HQ", "ANE", "localhost"), []);
+});
+
+test("offline downloads require a separate audio file and never fall back to video", () => {
+    const track = { MQ: "video.webm", HQ: "video.mp4" };
+    for (const audio of [null, "", "broken", "video.webm", "video.mp4"]) {
+        assert.equal(offlineAudioURL({ ...track, audio }, "EU1", "localhost"), undefined);
+    }
+    const song = { ...track, audio: "old/path/music.mp3?a=1" };
+    assert.equal(offlineAudioURL(song, "EU1", "localhost"), "https://eudist.animemusicquiz.com/music.mp3");
+    assert.equal(offlineAudioURL(song, "ANW", "asp.discordsays.com"), "https://asp.discordsays.com/american/music.mp3");
 });
 
 test("the playback clock handles missing durations, fractions and negative time", () => {

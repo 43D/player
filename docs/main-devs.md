@@ -125,7 +125,7 @@ As [rotas atuais](../src/route/RoutesApp.tsx) mantêm os perfis individuais. A t
 
 Em caso de nome repetido, **Create under another name** cria uma cópia com sufixo numérico. **Merge without duplicates** mantém a ordem local e acrescenta apenas as faixas novas. **Replace playlist** pede confirmação antes de substituir as faixas e a capa.
 
-**Antes de limpar os dados ou trocar de dispositivo, exporte as playlists.** O arquivo contém metadados e referências às mídias. A reprodução sem conexão requer uma cópia salva localmente em **Playlists → Mídias offline**.
+**Antes de limpar os dados ou trocar de dispositivo, exporte as playlists.** O arquivo contém metadados e referências às mídias. A reprodução sem conexão requer uma cópia salva localmente em **Mídias offline**, na barra de navegação.
 
 ### 2.5. Controles externos
 
@@ -212,7 +212,7 @@ A tabela distingue as melhorias implementadas das que ainda dependem de serviço
 | Reordenar a fila e as playlists por toque ou teclado | Implementado com arraste e controles de posição. Em playlists, use a ordem original em **All**. |
 | Compartilhar playlists | O compartilhamento por arquivo já funciona. Um link público para uma playlist atualizável exigiria armazenamento compartilhado. |
 | Consultar playlists sem internet | Disponível após a primeira instalação do Service Worker no build de produção. |
-| Reproduzir sem internet | A opção de salvar ao ouvir guarda uma mídia por faixa, até 500 MiB. Depende de permissão, CORS e espaço local. Veja o [guia de uso](../README.md#ouvir-sem-conexão). |
+| Reproduzir sem internet | O botão de download e o salvamento automático guardam somente áudio, até 500 MiB no total. Depende de permissão, CORS e espaço local. Veja o [guia de uso](../README.md#ouvir-sem-conexão). |
 | Galeria e estatísticas públicas do anime | O [cliente Jikan](../src/services/infra/Jikan/JikanApi.tsx) já tem as duas consultas. As telas tratam ausência de ID, falhas e limites de requisições. As estatísticas da API descrevem o anime e são independentes das escutas locais. |
 | Consultar um ano inteiro | Implementado na Season com uma pausa entre as chamadas e cache temporário. |
 | Consultar todos os anos ou obras sem data ou músicas | A consulta de Season cobre músicas de uma estação. É preciso verificar se outro serviço cobre os casos restantes. |

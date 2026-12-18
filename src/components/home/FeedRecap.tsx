@@ -5,6 +5,7 @@ import { player } from "../../services/player";
 import { recapRange, topTen } from "../../services/recap";
 import { useRecap } from "../../services/useRecap";
 import RequestStatus from "../RequestStatus";
+import DownloadAudio from "../card/DownloadAudio";
 
 export default function FeedRecap() {
     const t = useMessages();
@@ -42,6 +43,7 @@ export default function FeedRecap() {
                     </small>
                 </div>
                 <small className="text-nowrap">{t.playCount(count)}</small>
+                <DownloadAudio song={song} />
             </li>)}
         </ol> : <p className="text-body-secondary mb-0">
             {query.data.plays ? t.noYearTracks : t.startRecap}

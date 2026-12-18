@@ -319,6 +319,27 @@ test("reordered Home sections keep their spacing and show the personal ranking",
     }
 });
 
+test("playlist counts and actions align across each row on Home and Playlists", async ({ page }) => {
+    const tracks = Array.from({ length: 30 }, (_, i) => ({ ...songs[0], annSongId: i + 1 }));
+    const lists = [
+        { id: 1, title: "Mix", thumbnail: "", songsCollections: tracks.map(song => song.annSongId) },
+        { id: 2, title: "A very long playlist title that will be truncated", category: "Rock", thumbnail: "", songsCollections: [1] },
+    ];
+    await restore(page, [], lists, tracks, { language: "pt", homeOrder: ["myPlaylists"] });
+    for (const path of ["#/playlist", "#/"]) {
+        await page.goto(path);
+        const cards = page.locator(".playlist-grid article");
+        await expect(cards).toHaveCount(2);
+        await expect(cards.locator(".playlist-counts")).toContainText([/música/, /música/]);
+        for (const width of [360, 480, 732, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            const [a, b] = await cards.evaluateAll(nodes => nodes.map(card =>
+                [".playlist-counts", ".btn-accent", "a.btn"].map(selector => card.querySelector(selector).getBoundingClientRect().top)));
+            for (let i = 0; i < a.length; i++) expect(Math.abs(a[i] - b[i])).toBeLessThan(1);
+        }
+    }
+});
+
 test("player controls stay round and anime visibility can override the mobile default", async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await page.goto("#/search/Example");

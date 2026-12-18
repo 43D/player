@@ -232,7 +232,21 @@ body {
 }
 
 .playlist-grid article {
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
     min-width: 0;
+}
+
+.playlist-counts {
+    margin-top: auto;
+}
+
+.playlist-counts span { display: block; }
+
+@container (min-width: 13rem) {
+    .playlist-counts span { display: inline-block; }
+    .playlist-counts span + span::before { content: " · "; white-space: pre; }
 }
 
 .playlist-cover {

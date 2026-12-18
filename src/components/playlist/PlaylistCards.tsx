@@ -29,7 +29,10 @@ export default function PlaylistCards({ playlists, manual, compact = false }: { 
                 <h3 className="h6 text-truncate mt-2 mb-1" title={playlist.title}>{playlist.pinned && <i className="bi bi-pin-angle-fill me-1" aria-label={t.pinList} />}{playlist.title}</h3>
             </Link>
             {playlist.category && <small className="d-block text-truncate">{playlist.category}</small>}
-            <small className="text-body-secondary">{t.songCount(playlist.songsCollections.length)} · {t.playCount(playlist.listenedCount)}</small>
+            <small className="playlist-counts text-body-secondary">
+                <span>{t.songCount(playlist.songsCollections.length)}</span>
+                <span>{t.playCount(playlist.listenedCount)}</span>
+            </small>
             <div className="d-flex mt-2 gap-1">
                 <button className="btn btn-sm btn-accent flex-fill" disabled={!playlist.songsCollections.length}
                     onClick={() => player.playCollection(playlist.songsCollections, playlist.id)}>{t.play}</button>

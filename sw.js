@@ -1,7 +1,7 @@
 // The build injects a content hash and the asset list, including lazy routes.
-const version = "e28f31ed4b805527";
+const version = "479db88d04b690a1";
 const cacheName = "asp-shell-" + version;
-const files = ["assets/Favorites-ByMfDkss.js","assets/PageHeader-DAVL9TF9.js","assets/Season-96Xdd0my.js","assets/anime-B2rNB7wK.js","assets/artist-DDitDzeR.js","assets/bootstrap-icons-BHUGvtHM.woff","assets/bootstrap-icons-DJdhg9lH.woff2","assets/index-DOc9LOj6.css","assets/index-EZJaLJ0y.js","assets/playlist-DeiN2hhA.js","assets/playlist-edit-DW8tQla6.js","assets/recap-C6FgUKhp.js","assets/translations-Cn1LJeT2.js","img/cover.jpg","img/icons-192.png","img/icons-512.png","img/icons-vector.svg","index.html","logo.png","manifest.json"];
+const files = ["assets/Favorites-DTFkkzpT.js","assets/PageHeader-CAYozBuC.js","assets/Season-BoBTy-oA.js","assets/anime-ChvWtsuA.js","assets/artist-B9J6Gw5h.js","assets/bootstrap-icons-BHUGvtHM.woff","assets/bootstrap-icons-DJdhg9lH.woff2","assets/index-Bs7_6bpR.css","assets/index-Q_edMfY1.js","assets/playlist-KDNIypnT.js","assets/playlist-edit-Bsm5Plyk.js","assets/recap-CmhGvxa8.js","assets/translations-Dbd6PDFy.js","img/cover.jpg","img/icons-192.png","img/icons-512.png","img/icons-vector.svg","index.html","logo.png","manifest.json"];
 const scope = self.registration.scope;
 const assetURLs = new Set(files.map(file => new URL(file, scope).href));
 

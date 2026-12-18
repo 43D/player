@@ -66,6 +66,9 @@ export interface ConfigData {
     automaticLanguage: boolean;
     shortcuts: Record<string, string>;
     searches: string[];
+    savedQueries: string[];
+    personalize: boolean;
+    hidePlayed: boolean;
     language: Language;
     accent: (typeof accents)[number];
     filters: Filters;
@@ -77,6 +80,10 @@ export interface ConfigData {
     repeatOne: boolean;
     position: number;
     muted: boolean;
+    skipMissing: boolean;
+    reconnect: boolean;
+    offlineMedia: boolean;
+    privateListening: boolean;
     autoplay: boolean;
     lastPlayedSongId: number | null;
     disableTitles: boolean;
@@ -114,6 +121,10 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
         playerAnime: now.playerAnime === "always" || now.playerAnime === "never" ? now.playerAnime : "auto",
         automaticLanguage: now.automaticLanguage === true,
         shortcuts: shortcuts(now.shortcuts),
+        personalize: now.personalize === true,
+        hidePlayed: now.hidePlayed === true,
+        savedQueries: Array.isArray(now.savedQueries) ? now.savedQueries.filter(s => typeof s === "string"
+            && /^\/search\/[^/?#]+(?:\?[^#]*)?$/.test(s)) : [],
         searches: Array.isArray(now.searches) ? now.searches.filter(s => typeof s === "string").slice(0, 10) : [],
         language: now.automaticLanguage && preferred.length ? detectLanguage(preferred) : languages.find(language => language === now.language) ?? detectLanguage(preferred),
         accent: accents.find(color => color === now.accent) ?? "Green",
@@ -128,6 +139,10 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
         position: typeof now.position === "number" && Number.isFinite(now.position) ? Math.max(0, now.position) : 0,
         loop: (now.loop ?? old.loop) === true,
         muted: now.muted === true,
+        skipMissing: now.skipMissing !== false,
+        reconnect: now.reconnect === true,
+        offlineMedia: now.offlineMedia === true,
+        privateListening: now.privateListening === true,
         autoplay: now.autoplay === true,
         lastPlayedSongId: Number.isSafeInteger(now.lastPlayedSongId) ? Number(now.lastPlayedSongId) : null,
         disableTitles: now.disableTitles === true,

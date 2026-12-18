@@ -1,3 +1,4 @@
+import { recommend } from "../src/services/recommendations.ts";
 import { matchAnime } from "../src/services/infra/Jikan/match.ts";
 import { storageKey } from "../src/services/database/storageErrors.ts";
 import { matches } from "../src/services/filters.ts";
@@ -7,7 +8,7 @@ import { catalog, getMessages, seasonText, setLanguage, songTypeText } from "../
 import { coverUrl, importPlan, serializeBackup, parseBackup } from "../src/services/database/backup.ts";
 import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
-import { countPlays, entityRanking, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
+import { recapCSV, previousDates, countPlays, entityRanking, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
 import { filters, languages, readConfig } from "../src/services/settings.ts";
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
@@ -370,4 +371,41 @@ test("anime visibility follows screen size until the user overrides it", () => {
         const config = readConfig(JSON.stringify({ playerAnime }), null);
         assert.equal(config.playerAnime, playerAnime);
     }
+});
+
+test("compare calendar periods, leap years and custom inclusive ranges", () => {
+    for (const [period, anchor, from, to] of [
+        ["Year", "", "2023-01-01", "2023-12-31"],
+        ["Winter", "", "2023-10-01", "2023-12-31"],
+        ["Month", "2024-03", "2024-02-01", "2024-02-29"],
+        ["Week", "2024-01-01", "2023-12-25", "2023-12-31"],
+        ["Custom", "2024-03-01", "2024-02-28", "2024-02-29"],
+    ]) {
+        const range = recapRange(period, 2024, anchor, "2024-03-02");
+        assert.deepEqual(previousDates(range.start, range.until, period), { from, to });
+    }
+});
+
+test("CSV preserves order, times, quoting and formula protection", () => {
+    const csv = recapCSV([2, 1].map(id => ({ song: { annSongId: id, songName: '=a,"b"', songArtist: "+c" },
+        anime: "A", count: 3, seconds: 15, estimated: 1, last: "2025" })));
+    assert.deepEqual(csv.split("\r\n").slice(1), [2, 1].map(id => id + `,"'=a,""b""","'+c","A",3,15.00,1,"2025"`));
+});
+
+test("local recommendations use shared credits, respect filters and hide played songs", () => {
+    const tracks = [1, 2, 3, 4].map(annSongId => ({
+        annSongId, annId: annSongId === 4 ? 2 : annSongId, songType: "Opening 1",
+        artists: [{ id: annSongId }], composers: annSongId === 3 ? [{ id: 2 }] : [], animeType: "TV", animeVintage: "Spring 2026",
+    }));
+    const results = recommend(tracks, [{ song: tracks[1], count: 9 }], true, true);
+    assert.deepEqual(results.map(song => song.annSongId), [3, 4, 1]);
+    assert.equal(matches(results[0], { season: "Spring", animeFormat: "TV", songKind: "Opening" }), true);
+    assert.equal(matches(results[0], { season: "Fall" }), false);
+});
+
+test("restored playlist metadata preserves organization and validates artwork URLs", () => {
+    const backup = { title: "Mix", thumbnail: "", songsCollections: [], pinned: true, category: "Road", order: 0,
+        artwork: ["https://example.org/art.jpg", "javascript:alert(0)"] };
+    const parsed = parseBackup(serializeBackup(backup, [])).playlist;
+    assert.deepEqual(parsed, { ...backup, artwork: backup.artwork.slice(0, 1) });
 });

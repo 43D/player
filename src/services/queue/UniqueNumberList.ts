@@ -34,6 +34,16 @@ export default class UniqueNumberList {
         if (id === this.current) this.current = this.items[index] ?? this.items.at(-1);
     }
 
+    removeMany(ids: readonly number[]) {
+        const remove = new Set(ids);
+        const at = this.current ? this.items.indexOf(this.current) : 0;
+        const remaining = this.items.filter(id => !remove.has(id));
+        if (this.current && remove.has(this.current)) {
+            this.current = this.items.slice(at).find(id => !remove.has(id)) ?? remaining.at(-1);
+        }
+        this.items = remaining;
+    }
+
     step(delta: 1 | -1, loop: boolean) {
         if (!this.current) return false;
         const index = this.items.indexOf(this.current) + delta;

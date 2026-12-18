@@ -417,4 +417,54 @@ export const en = {
     listClearHint: "Playlists and their playback counts",
 
     reloadPage: "Reload page",
+
+    noResultIds: "AniSongDB returned no match for these song IDs. Existing entries were kept.",
+    skipMissing: "Skip unavailable songs",
+    reconnect: "Resume playback when back online",
+    privateListening: "Pause listening history",
+    offlineMedia: "Save media as you listen (up to 500 MiB). Enable only for content you have permission to store.",
+    endTrack: "End of track",
+    endQueue: "End of queue",
+    stopRetry: "Cancel automatic resume",
+    offlineFailed: "Could not save this track offline. Check space and server access.",
+
+    downloads: "Offline media",
+    sessionHistory: "Played in this tab",
+    queueSearch: "Search queue",
+    selectTrack: "Select",
+
+    inspectStorage: "Review storage and tracks",
+    estimates: "Estimated data sizes, excluding indexes",
+    orphans: "Unlinked songs",
+    failedTracks: "Missing records, invalid media or last playback failed",
+    removeOrphans: "Remove listed unlinked songs",
+    conflicts: "Matching playlist names (identical lists are skipped, others renamed)",
+    keptSongs: "Existing songs kept",
+    restoreChanges: "Queue and settings will be replaced. Matching plays keep the longest measurement.",
+
+    category: "Category",
+    pinList: "Pin to Home",
+    manualOrder: "Manual order",
+    createArt: "Use anime covers",
+    artConsent: "Use links to anime artwork only with permission. Replace the current cover?",
+    noArt: "No artwork available. Open an anime page to load its cover first.",
+
+    genres: "Anime genres",
+    genreHint: "Only includes genres available from anime pages opened on this device.",
+    highlights: "Your year in music",
+    busiest: "Most active day",
+    rankChanges: "Changes in your most played songs",
+    newEntry: "New",
+    csvExport: "Export CSV",
+
+    personalize: "Based on my listening",
+    hidePlayed: "Hide songs already played",
+    recommendHint: (limit: number) => `Up to ${limit} songs, prioritizing artists, composers and anime in your listening history.`,
+    savedQueries: "Saved searches",
+    saveQuery: "Save search",
+    forgetQuery: "Remove saved search",
+
+    removeMarked: "Remove",
+
+    offlineHelp: "In Settings, enable saving media and play a song online to save it on this device.",
 };

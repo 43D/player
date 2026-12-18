@@ -5,12 +5,12 @@ import AniSongApi from "../../services/infra/AniSong/AniSongApi";
 import { configure, useConfig } from "../../services/preferences";
 import { useMessages } from "../../services/preferences";
 import Modal from "bootstrap/js/dist/modal";
-import { useMatch, useNavigate } from "react-router-dom";
+import { Link, useMatch, useNavigate } from "react-router-dom";
 
 export function SearchForm({ mobile = false }: { mobile?: boolean }) {
     const t = useMessages();
     const navigate = useNavigate();
-    const { searches } = useConfig();
+    const { searches, savedQueries } = useConfig();
     const [typed, setTyped] = useState("");
     const [debounced] = useDebounce(typed.trim(), 450);
     const term = debounced.length >= 3 && debounced === typed.trim() ? debounced : "";
@@ -36,6 +36,9 @@ export function SearchForm({ mobile = false }: { mobile?: boolean }) {
         <datalist id={list}>{[...choices].map(text => <option key={text} value={text} />)}</datalist>
         <input list={list} autoComplete="off" onChange={e => setTyped(e.target.value)} key={value} name="term" type="search" className="form-control form-control-sm" required
             id={mobile ? "mobile-search" : "search-value"} defaultValue={value} placeholder={t.search} aria-label={t.search} />
+        {!!savedQueries.length && <Link className="btn btn-sm text-body" to="/search" aria-label={t.savedQueries}
+            onClick={() => mobile && Modal.getInstance(document.getElementById("search-modal")!)?.hide()}>
+            <i className="bi bi-star-fill" /></Link>}
         {mobile && <button className="btn btn-sm btn-accent">{t.search}</button>}
     </form>;
 }

@@ -49,8 +49,8 @@ function Anime({ id }: { id: number }) {
     const active = tab === "songList" && !tracks.loading && !songs.length ? "information" : tab;
 
     useEffect(() => {
-        if (cover) void library.putThumbnail(id, cover).catch(() => undefined);
-    }, [cover, id]);
+        if (cover || anime?.genres?.length) void library.putThumbnail(id, cover ?? "", anime?.genres?.map(genre => genre.name)).catch(() => undefined);
+    }, [cover, id, anime?.genres]);
 
     useEffect(() => {
         if (!name) return;

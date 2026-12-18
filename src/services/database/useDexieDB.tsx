@@ -13,15 +13,20 @@ const createRepository = (db: ASPDatabase) => {
         db.transaction("rw", db.songs, async () => {
             const unique = [...new Map(songs.map(song => [song.annSongId, song])).values()];
             const stored = await db.songs.bulkGet(unique.map(song => song.annSongId));
+            for (const [i, song] of unique.entries()) {
+                const failure = stored[i]?.failedAt;
+                if (failure) unique[i] = { ...song, failedAt: failure };
+            }
             signal?.throwIfAborted();
             const changed = unique.filter((song, i) => !stored[i] || JSON.stringify(song) !== JSON.stringify(stored[i]));
             if (changed.length) await db.songs.bulkPut(changed);
+            signal?.throwIfAborted();
         });
 
     // Only remote anime artwork is cached here. Playlist covers belong to the user.
     const coverTTL = 30 * 86400000;
     let nextCleanup = 0;
-    const putThumbnail = (annId: number, url: string) =>
+    const putThumbnail = (annId: number, url: string, genres?: string[]) =>
         db.transaction("rw", db.thumbnails, async () => {
             const now = Date.now();
             if (now >= nextCleanup) {
@@ -29,8 +34,8 @@ const createRepository = (db: ASPDatabase) => {
                 nextCleanup = now + 86400000;
             }
             const saved = await db.thumbnails.get(annId);
-            if (saved?.url === url && (saved.updatedAt ?? 0) > now - coverTTL) return annId;
-            return db.thumbnails.put({ annId, url, updatedAt: now });
+            if (saved?.url === url && (!genres?.length || saved.genres?.join() === genres.join()) && (saved.updatedAt ?? 0) > now - coverTTL) return annId;
+            return db.thumbnails.put({ annId, url: url || saved?.url || "", genres: genres?.length ? genres : saved?.genres, updatedAt: now });
         });
 
     const getThumbnail = async (annId: number) => {
@@ -38,7 +43,6 @@ const createRepository = (db: ASPDatabase) => {
         if (item && (item.updatedAt ?? 0) > Date.now() - coverTTL) return item;
     };
 
-    const updateListenedSong = (annSongId: number) => db.listened.put({ id_rel: annSongId, seconds: 0, date: new Date().toISOString() });
 
     const groupCountsBySong = (rows: { id_rel: number }[]) => rows.reduce<Record<number, number>>((counts, row) => {
         counts[row.id_rel] = (counts[row.id_rel] ?? 0) + 1;
@@ -96,11 +100,13 @@ const createRepository = (db: ASPDatabase) => {
         });
     };
 
-    const saveQueue = (songsCollections: number[]) =>
+    const saveQueue = (change: (previous: number[]) => readonly number[]) =>
         db.transaction("rw", db.queue, async () => {
-            const saved = (await db.queue.get(1))?.songsCollections;
-            if (saved?.length === songsCollections.length && saved.every((id, i) => id === songsCollections[i])) return 1;
-            return db.queue.put({ id: 1, songsCollections });
+            const saved = (await db.queue.get(1))?.songsCollections ?? [];
+            const next = change(saved);
+            if (saved.length !== next.length || saved.some((id, i) => id !== next[i])) {
+                await db.queue.put({ id: 1, songsCollections: [...next] });
+            }
         });
 
     const getQueue = () => db.queue.get(1);
@@ -111,7 +117,6 @@ const createRepository = (db: ASPDatabase) => {
         putSongs,
         putThumbnail,
         getThumbnail,
-        updateListenedSong,
         getListenedPlaylistCountsByPeriod,
         saveQueue,
         getQueue,

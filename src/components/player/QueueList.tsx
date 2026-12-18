@@ -16,10 +16,19 @@ export default function QueueList({ close }: { close: () => void }) {
     const t = useMessages();
     const { japaneseTitles } = useConfig();
     const [adding, setAdding] = useState<JsonSong>();
-    const { ids, current, paused, time, canUndo } = usePlayback();
+    const [filter, setFilter] = useState("");
+    const [checked, setChecked] = useState<number[]>([]);
+    const { session, ids, current, paused, time, canUndo } = usePlayback();
     const query = useResource([...ids].sort((a, b) => a - b).join(","), () => library.getSongsByIds([...ids]));
     const songs = new Map(query.data?.map(song => [song.annSongId, song]));
 
+    const needle = filter.trim().toLocaleLowerCase();
+    const visible = ids.map((id, index) => ({ id, index })).filter(({ id }) => {
+        const song = songs.get(id);
+        return !needle || [song?.songName, song?.songArtist, song?.animeENName, song?.animeJPName]
+            .some(value => value?.toLocaleLowerCase().includes(needle));
+    });
+    const marked = checked.filter(id => ids.includes(id));
     const durations = ids.map(id => songs.get(id)?.songLength || 0);
     const sum = (times: number[]) => times.reduce((total, length) => total + length, 0);
     const position = current ? ids.indexOf(current) : 0;
@@ -39,20 +48,37 @@ export default function QueueList({ close }: { close: () => void }) {
             <button className="btn btn-sm btn-outline-secondary" disabled={ids.length < 2} onClick={() => player.shuffle()}>{t.shuffle}</button>
             <button className="btn btn-sm btn-outline-danger" disabled={!ids.length} onClick={() => player.clear()}>{t.clearQueue}</button>
         </div>
+        {!!session?.length && <details className="mb-2">
+            <summary>{t.sessionHistory} · {session.length}</summary>
+            <ol className="overflow-auto mt-2" style={{ maxHeight: 210 }}>
+                {session.map((song, i) => <li key={i}>
+                    <button className="btn btn-link p-0 text-start" onClick={() => ids.includes(song.annSongId)
+                        ? player.select(song.annSongId) : player.add(song.annSongId)}>{song.songName} · {song.songArtist}</button>
+                </li>)}
+            </ol>
+        </details>}
+        {!!ids.length && <div className="d-flex gap-2 mb-2">
+            <input type="search" className="form-control form-control-sm" aria-label={t.queueSearch}
+                placeholder={t.queueSearch} value={filter} onChange={e => setFilter(e.target.value)} />
+            {!!marked.length && <button className="btn btn-sm btn-outline-danger text-nowrap"
+                onClick={() => { player.removeMany(marked); setChecked([]); }}>{t.removeMarked} ({marked.length})</button>}
+        </div>}
         {ready && !!ids.length && <p className="small text-body-secondary">{t.total} · {secondToTimer(sum(durations))}
             {" · "}{t.timeLeft} · {secondToTimer(sum(durations.slice(position)) - time)}</p>}
         {!ids.length ? <p className="text-body-secondary">{t.emptyQueue}</p> :
             <RequestStatus query={query} />}
         {query.data && songs.size < ids.length && <p className="small text-body-secondary">{t.excludeQueue}</p>}
-        {query.data && <Windowed count={ids.length} height={63} pinned={position}>{(start, end) =>
+        {query.data && <Windowed count={visible.length} height={63} pinned={visible.findIndex(row => row.id === current)}>{(start, end) =>
             <ol className="list-group" start={start + 1}>
-            {ids.slice(start, end).map((id, offset) => {
-                const index = start + offset;
+            {visible.slice(start, end).map(({ id, index }) => {
                 const song = songs.get(id);
                 const selected = current === id;
                 return <li key={id} data-track={id} aria-current={selected ? "true" : undefined}
                     className={`list-group-item d-flex align-items-center gap-1 gap-md-3 px-2 px-md-3 ${selected ? "current-track" : ""}`}>
-                    {ids.length > 1 && <MoveTrack id={id} move={(from, to) => player.move(from, to)} />}
+                    <input type="checkbox" className="form-check-input mt-0 flex-shrink-0" checked={marked.includes(id)}
+                        aria-label={t.selectTrack + " " + (song?.songName ?? id)}
+                        onChange={e => setChecked(e.target.checked ? [...marked, id] : marked.filter(x => x !== id))} />
+                    {!needle && ids.length > 1 && <MoveTrack id={id} move={(from, to) => player.move(from, to)} />}
                     <button className="btn p-1" disabled={!song}
                         aria-label={song ? (selected && !paused ? t.pause : t.play) + " " + song.songName : t.unavailable}
                         onClick={() => selected ? player.toggle() : player.select(id)}>

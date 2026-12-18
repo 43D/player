@@ -24,6 +24,8 @@ function audio(route) {
     wav.writeUInt16LE(8, 34);
     wav.write("data", 36);
     wav.writeUInt32LE(wav.length - 44, 40);
+    if (!route.request().headers().range) return route.fulfill({ status: 200, contentType: "audio/wav", body: wav,
+        headers: { "Accept-Ranges": "bytes", "Access-Control-Allow-Origin": "*" } });
     const offset = Number(route.request().headers().range?.match(/bytes=(\d+)/)?.[1] ?? 0);
     return route.fulfill({ status: 206, contentType: "audio/wav", body: wav.subarray(offset),
         headers: { "Accept-Ranges": "bytes", "Content-Range": `bytes ${offset}-${wav.length - 1}/${wav.length}` } });
@@ -142,12 +144,21 @@ test("lost connectivity while playing can be retried when online", async ({ page
     const offline = route => route.abort("internetdisconnected");
     await page.route("https://*.animemusicquiz.com/**", offline);
     await context.setOffline(true);
+    await page.waitForFunction(() => !navigator.onLine);
     await page.locator("#btn-next").click();
+    await expect(page.locator(".track-title")).toHaveText("Amber");
     await expect(page.getByText(/Press Play to retry/)).toBeVisible();
-    await context.setOffline(false);
     await page.unroute("https://*.animemusicquiz.com/**", offline);
+    await context.setOffline(false);
+    await page.waitForFunction(() => navigator.onLine);
+    const response = page.waitForResponse(r => r.url().endsWith("/track2.mp3") && r.ok());
+    const playing = page.locator("audio").evaluate(el => new Promise(resolve =>
+        el.addEventListener("playing", () => resolve(el.currentSrc), { once: true })));
     await page.locator("#btn-play").click();
-    await expect.poll(audioTime).toBeGreaterThan(0);
+    await response;
+    expect(await playing).toContain("/track2.mp3");
+    await expect.poll(audioTime, { timeout: 10000 }).toBeGreaterThan(0);
+    await expect(page.locator(".track-title")).toHaveText("Amber");
     await expect(page.getByText(/Press Play to retry/)).toHaveCount(0);
 });
 
@@ -247,4 +258,456 @@ test("player controls stay round and anime visibility can override the mobile de
     const percent = page.locator("#menu-volume small");
     await expect(percent).toHaveText("100%");
     expect(await percent.evaluate(el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
+});
+
+async function records(page, store) {
+    return page.evaluate(name => new Promise((resolve, reject) => {
+        const open = indexedDB.open("ASP");
+        open.onsuccess = () => {
+            const db = open.result;
+            const read = db.transaction(name).objectStore(name).getAll();
+            read.onsuccess = () => { resolve(read.result); db.close(); };
+            read.onerror = () => reject(read.error);
+        };
+    }), store);
+}
+
+async function compareHistory(page) {
+    const rows = await records(page, "listened");
+    const days = (await records(page, "daily")).filter(day => !day.day.startsWith("!"));
+    expect(days.reduce((sum, day) => sum + day.count, 0)).toBe(rows.length);
+    for (const id of new Set(rows.map(row => row.id_rel))) {
+        const all = rows.filter(row => row.id_rel === id);
+        const summaries = days.flatMap(day => day.songs[id] ?? []);
+        expect(summaries.reduce((n, day) => n + day.count, 0)).toBe(all.length);
+        expect(summaries.reduce((n, day) => n + day.measured, 0))
+            .toBeCloseTo(all.reduce((n, row) => n + (row.seconds ?? 0), 0));
+        expect(summaries.reduce((n, day) => n + day.estimated, 0)).toBe(all.filter(row => row.seconds == null).length);
+    }
+}
+
+async function restore(page, history, lists = [], tracks = songs, config = {}) {
+    await page.goto("#/playlist");
+    await button(page, "Settings").click();
+    const data = { format: "ASP-1", full: true, songs: tracks, playlists: lists, queue: [],
+        config: { language: "en", ...config }, listenedPlaylist: [], listened: history };
+    page.once("dialog", dialog => dialog.accept());
+    const reload = page.waitForEvent("load");
+    await page.locator("#configsModal input[type=file]").setInputFiles({
+        name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
+    });
+    await reload;
+}
+
+test("queue edits and effective sound settings stay synchronized across tabs", async ({ page, context }) => {
+    await page.goto("#/search/Example");
+    const other = await context.newPage();
+    await other.goto("#/playlist");
+    await button(page, "Play all").first().click();
+    await expect(other.locator("#btn-list-collapse")).toHaveText(/3/);
+    await other.locator("#btn-volume").click();
+    await other.locator("#volume").fill("31");
+    await other.locator("#volume-mute").click();
+    await expect.poll(() => page.locator("audio").evaluate(el => [el.volume, el.muted])).toEqual([0.31, true]);
+    await expect(page.locator("#volume")).toHaveValue("31");
+    await other.locator("#btn-volume").click();
+    for (const tab of [other, page]) await tab.locator("#btn-list-collapse").click();
+    const tracks = page.locator("ol [data-track]");
+    await other.locator("ol .move-track").first().press("ArrowDown");
+    await expect(tracks.first()).toContainText("Amber");
+    await button(tracks.first(), "Remove from queue").click();
+    await expect(other.locator("ol [data-track]")).toHaveCount(2);
+    await button(other, "Clear queue").click();
+    await expect(tracks).toHaveCount(0);
+    await expect.poll(() => records(page, "queue")).toEqual([{ id: 1, songsCollections: [] }]);
+});
+
+test("deduplicate older and newer measurements, delete a single play and rebuild totals", async ({ page }) => {
+    const old = { id_rel: 1, date: "2025-01-01T12:00:00Z" };
+    const fresh = { ...old, seconds: 27 };
+    const b = { ...old, id_rel: 2, seconds: 14 };
+    await restore(page, [old, old, b]);
+    await compareHistory(page);
+    await restore(page, [fresh, { ...b, seconds: 5 }, fresh]);
+    await restore(page, [old, { ...fresh, seconds: 0 }, b]);
+    await compareHistory(page);
+    const rows = await records(page, "listened");
+    expect(rows.map(row => row.seconds)).toEqual([27, 14]);
+    await page.goto("#/recap");
+    await page.getByLabel("Recap year").fill("2025");
+    await expect(page.locator(".recap-stats dd").first()).toHaveText("2");
+    await button(page, "Recent plays").click();
+    page.once("dialog", dialog => dialog.accept());
+    await button(page.locator("main"), "Delete").first().click();
+    await expect(page.locator(".recap-stats dd").first()).toHaveText("1");
+    await compareHistory(page);
+    const [event] = await records(page, "listened");
+    const day = (await records(page, "daily")).find(row => row.day === "2025-01-01");
+    expect(day.songs[event.id_rel].measured).toBe(event.seconds);
+});
+
+test("undo restores play state, seek position and periodic checkpoints", async ({ page }) => {
+    await page.goto("#/search/Example");
+    await button(page, "Play all").first().click();
+    const audio = page.locator("audio");
+    await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    await audio.evaluate(el => { el.currentTime = 12; });
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.configs).position)).toBeGreaterThanOrEqual(12);
+    await page.locator("#btn-list-collapse").click();
+    for (const paused of [false, true]) {
+        if (paused) await page.locator("#btn-play").click();
+        const before = await audio.evaluate(el => el.currentTime);
+        await button(page, "Clear queue").click();
+        await button(page, "Undo").click();
+        await expect.poll(() => audio.evaluate(el => el.currentTime)).toBeGreaterThanOrEqual(before - 0.1);
+        await expect.poll(() => audio.evaluate(el => el.paused)).toBe(paused);
+    }
+    expect(await records(page, "listened")).toHaveLength(1);
+});
+
+test("recover by song ID with no local songs and cancel abandoned refresh", async ({ page }) => {
+    await restore(page, [], [{ title: "Broken", thumbnail: "", id: 1, songsCollections: [1, 2, 99] }], []);
+    await page.goto("#/playlist/1");
+    const url = "**/ann_song_ids_request";
+    const request = page.waitForRequest(url);
+    await button(page, "Refresh tracks").click();
+    expect((await request).postDataJSON().ann_song_ids).toEqual([1, 2, 99]);
+    await expect(page.locator("main .play-now")).toHaveCount(2);
+    await expect(page.getByText(/no match.*99/)).toBeVisible();
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(url, async route => {
+        await gate;
+        await route.fulfill({ json: [{ ...songs[0], annSongId: 99 }] });
+    });
+    const pending = page.waitForRequest(url);
+    await button(page, "Refresh tracks").click();
+    await pending;
+    await page.goto("#/playlist");
+    await expect(page.getByRole("heading", { name: "Broken" })).toBeVisible();
+    release();
+    await page.unrouteAll({ behavior: "wait" });
+    expect((await records(page, "songs")).map(song => song.annSongId)).toEqual([1, 2]);
+});
+
+test("opt-in saves a complete track and plays it after an offline reload", async ({ page, context }) => {
+    await page.goto("#/search/Example");
+    await button(page, "Play all").first().click();
+    await expect.poll(() => page.locator("audio").evaluate(el => el.currentTime)).toBeGreaterThan(0);
+    expect(await records(page, "media")).toHaveLength(0);
+    await button(page, "Settings").click();
+    await page.locator("#switch-offline-media").check();
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await records(page, "media")).length).toBe(1);
+    await page.goto("#/playlist");
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await context.unrouteAll();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator(".track-title")).toHaveText("Moon");
+    await page.getByRole("link", { name: "Offline media", exact: true }).click();
+    await expect(button(page, "Play Moon")).toBeVisible();
+    await page.locator("#btn-play").click();
+    await expect.poll(() => page.locator("audio").evaluate(el => el.currentSrc.startsWith("blob:") && el.currentTime > 0)).toBe(true);
+});
+
+test("upgrade a v1 copy without losing songs, legacy data, favorites, queue or plays", async ({ page }) => {
+    await page.goto("/manifest.json");
+    await page.evaluate(tracks => new Promise((resolve, reject) => {
+        const request = indexedDB.open("ASP", 10);
+        request.onerror = () => reject(request.error);
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            const store = (name, keyPath, keys) => {
+                const table = db.createObjectStore(name, { keyPath, autoIncrement: keyPath === "id" });
+                for (const key of keys.split(",")) table.createIndex(key, key, { unique: name === "queue" });
+                return table;
+            };
+            store("songs", "annSongId", "annId,animeENName,animeJPName,animeVintage,animeType,arrangers,artists,composers,audio,HQ,MQ,songType,songName,songArtist").add(tracks[1]);
+            store("songsData", "annSongId", "HQ,MQ,audio").add({ annSongId: 2, audio: "sample.mp3" });
+            store("playlists", "id", "title,thumbnail,songsCollections").add({ title: "Old", thumbnail: "", favorites: true, songsCollections: [2] });
+            store("queue", "id", "songsCollections").add({ songsCollections: [2] });
+            store("listened", "id", "id_rel,date").add({ id_rel: 2, date: new Date().toISOString(), seconds: 7 });
+            store("listenedPlaylist", "id", "id_rel,date").add({ id_rel: 1, date: new Date().toISOString() });
+            store("thumbnails", "annId", "url").add({ annId: 13, url: "https://example.org/example.jpg", updatedAt: Date.now() });
+        };
+        request.onsuccess = () => { request.result.close(); resolve(); };
+    }), songs);
+    await page.goto("/#/favorites");
+    await expect(page.locator("main .play-now")).toHaveCount(1);
+    await expect(page.locator(".track-title")).toHaveText("Amber");
+    await page.goto("#/recap");
+    await expect(page.locator(".recap-stats dd").last()).toHaveText("7s");
+    expect(await records(page, "songsData")).toEqual([{ annSongId: 2, audio: "sample.mp3" }]);
+    expect((await records(page, "listenedPlaylist"))[0].id_rel).toBe(1);
+});
+
+test("periodic saves do not scan raw history in Recap or Home and survive without pagehide", async ({ page, context }) => {
+    await page.goto("#/search/Example");
+    await button(page, "Play all").first().click();
+    await page.goto("#/recap");
+    const home = await context.newPage();
+    await home.goto("#/");
+    await expect(page.locator(".recap-stats dd").first()).toHaveText("1");
+    await expect(home.locator("#home-recap")).toBeVisible();
+    for (const tab of [page, home]) await tab.evaluate(() => {
+        window.historyScans = 0;
+        for (const prototype of [IDBObjectStore.prototype, IDBIndex.prototype]) {
+            for (const key of ["getAll", "openCursor"]) {
+                const original = prototype[key];
+                prototype[key] = function (...args) {
+                    if ((this.objectStore ?? this).name === "listened") window.historyScans++;
+                    return original.apply(this, args);
+                };
+            }
+        }
+    });
+    await expect.poll(async () => (await records(page, "daily")).find(row => row.day[0] !== "!")?.songs[1].measured,
+        { timeout: 14000 }).toBeGreaterThanOrEqual(5);
+    for (const tab of [page, home]) expect(await tab.evaluate(() => window.historyScans)).toBe(0);
+    const restored = await context.newPage();
+    await restored.goto("#/playlist");
+    await expect.poll(() => restored.locator("audio").evaluate(el => el.currentTime)).toBeGreaterThanOrEqual(5);
+    const saved = await restored.locator("audio").evaluate(el => el.currentTime);
+    const actual = await page.locator("audio").evaluate(el => el.currentTime);
+    expect(actual - saved).toBeLessThan(5.5);
+    await page.locator("#btn-play").click();
+    await compareHistory(page);
+    await button(page, "Settings").click();
+    await page.getByLabel("Clear data", { exact: true }).selectOption("history");
+    page.once("dialog", dialog => dialog.accept());
+    await button(page.locator("#configsModal"), "Delete").click();
+    await expect(page.locator(".recap-stats dd").first()).toHaveText("0");
+    await compareHistory(page);
+    expect(await records(page, "listened")).toEqual([]);
+});
+
+test("search link and saved search keep criteria, grouping and reverse order", async ({ page }) => {
+    await page.goto("#/search/Example");
+    await page.getByText(/Advanced search/).click();
+    await page.locator("main details input").nth(1).fill("Am");
+    await button(page, "Artist name").click();
+    await page.locator("main .filter-row button.btn").last().click();
+    await expect(page.locator("main .play-now")).toHaveCount(1);
+    await button(page, "Save search").click();
+    await page.evaluate(() => Object.defineProperty(navigator, "share", { value: async data => { window.link = data.url; } }));
+    await button(page, "Share").click();
+    const link = await page.evaluate(() => window.link);
+    expect(link).toContain("reverse=1");
+    expect(link).toContain("Song+name=Am");
+    await page.goto("#/search");
+    await page.locator("main details a").first().click();
+    await expect(page).toHaveURL(link);
+    await page.reload();
+    await expect(button(page, "Play Amber")).toBeVisible();
+    await expect(page.locator("main .play-now")).toHaveCount(1);
+});
+
+test("timer, private listening, queue filter and multi-remove", async ({ page }) => {
+    await page.goto("#/search/Example");
+    await button(page, "Settings").click();
+    await page.locator("#switch-private").check();
+    await page.keyboard.press("Escape");
+    await button(page, "Play all").first().click();
+    await page.locator("#btn-more").click();
+    await page.locator("#menu-more select").selectOption("5");
+    await expect(page.locator("#menu-more output")).toHaveText(/05:00|04:5\d/);
+    await page.locator("#menu-more select").selectOption("-1");
+    await page.locator("#btn-more").click();
+    await page.locator("audio").evaluate(el => { el.currentTime = el.duration - 0.2; });
+    await expect.poll(() => page.locator("audio").evaluate(el => el.ended)).toBe(true);
+    await expect(page.locator(".track-title")).toHaveText("Moon");
+    expect(await records(page, "listened")).toHaveLength(0);
+    await page.locator("#btn-list-collapse").click();
+    await page.getByLabel("Search queue").fill("Blue");
+    await expect(page.locator("ol [data-track]")).toHaveCount(1);
+    await page.getByLabel("Select Blue").check();
+    await page.getByLabel("Search queue").fill("");
+    await page.getByLabel("Select Amber").check();
+    await button(page, "Remove (2)").click();
+    await expect(page.locator("ol [data-track]")).toHaveCount(1);
+    await expect(page.locator("ol [data-track]")).toContainText("Moon");
+});
+
+test("skip one unavailable track online, stop on request and resume only if permitted", async ({ page, context }) => {
+    await page.route("**/track1.mp3", route => route.fulfill({ status: 404 }));
+    await page.goto("#/search/Example");
+    await button(page, "Play all").first().click();
+    await expect(page.locator(".track-title")).toHaveText("Amber");
+    await button(page, "Settings").click();
+    await page.locator("#switch-reconnect").check();
+    await page.locator("#switch-skip-missing").uncheck();
+    await page.keyboard.press("Escape");
+    await button(page, "Play all").first().click();
+    await expect(page.getByText(/Press Play to retry/)).toBeVisible();
+    await expect(page.locator(".track-title")).toHaveText("Moon");
+    for (const cancel of [false, true]) {
+        await context.setOffline(true);
+        await page.waitForFunction(() => !navigator.onLine);
+        await page.locator("#btn-next").click();
+        await expect(button(page, "Cancel automatic resume")).toBeVisible();
+        if (cancel) await button(page, "Cancel automatic resume").click();
+        await context.setOffline(false);
+        await page.waitForFunction(() => navigator.onLine);
+        if (cancel) {
+            await expect(page.locator(".track-title")).toHaveText("Blue");
+            await expect(page.getByText(/Press Play to retry/)).toBeVisible();
+        } else {
+            await expect(page.locator(".track-title")).toHaveText("Amber");
+            await expect.poll(() => page.locator("audio").evaluate(el => el.currentTime)).toBeGreaterThan(0);
+        }
+    }
+    await page.locator("#btn-list-collapse").click();
+    await expect(page.getByText(/Played in this tab/)).toBeVisible();
+});
+
+test("pin, categorize and reorder playlists with permitted anime artwork", async ({ page }) => {
+    await page.route("https://cdn.animenewsnetwork.com/**", route => route.fulfill({
+        contentType: "application/xml", body: '<ann><anime><info type="Picture"><img width="128" height="128" src="https://example.org/art.jpg"/></info></anime></ann>',
+    }));
+    await page.route("https://example.org/art.jpg", route => route.abort());
+    await restore(page, [], ["North", "South"].map((title, i) => ({ title, thumbnail: "", id: i + 1, songsCollections: [1, 2] })));
+    await button(page, "Move up South").click();
+    await expect(page.locator("article").first()).toContainText("South");
+    await page.goto("#/playlist/1");
+    await button(page, "Edit").click();
+    const form = page.locator("#playlist-create");
+    await form.getByLabel("Category").fill("Road");
+    await form.getByLabel("Pin to Home").check();
+    page.once("dialog", dialog => dialog.accept());
+    await button(form, "Use anime covers").click();
+    await expect(form.locator("img")).toHaveCount(1);
+    await button(form, "Save").click();
+    await expect(form).toHaveCount(0);
+    await page.goto("#/playlist");
+    await page.reload();
+    await expect(page.locator("article").first()).toContainText("South");
+    await page.getByLabel("Category").selectOption("Road");
+    await expect(page.locator("article")).toHaveCount(1);
+    await page.goto("#/");
+    await expect(page.locator("article").first()).toContainText("North");
+    expect((await records(page, "playlists"))[0].artwork).toEqual(["https://example.org/art.jpg"]);
+});
+
+test("preview orphan cleanup preserves favorites and history, shows missing IDs and sizes", async ({ page }) => {
+    await restore(page, [{ id_rel: 2, date: "2025-01-01T12:00:00Z" }],
+        [{ title: "Stars", favorites: true, thumbnail: "", id: 1, songsCollections: [1, 99] }]);
+    await button(page, "Settings").click();
+    await button(page, "Review storage and tracks").click();
+    const settings = page.locator("#configsModal");
+    await expect(settings.getByText(/Estimated data sizes/)).toBeVisible();
+    await settings.getByText(/Missing records/).click();
+    await expect(settings.getByText("99", { exact: true })).toBeVisible();
+    await settings.getByText(/Unlinked songs ·/).click();
+    await expect(settings.getByText(/Blue · Singer/)).toBeVisible();
+    page.once("dialog", dialog => dialog.accept());
+    await button(page, "Remove listed unlinked songs").click();
+    await expect(settings.getByText(/Unlinked songs · 0/)).toBeVisible();
+    expect((await records(page, "songs")).map(song => song.annSongId)).toEqual([1, 2]);
+});
+
+test("annual highlights, previous ranking, CSV export and hiding heard tracks", async ({ page }) => {
+    await restore(page, [1, 1, 2, 2, 2, 1].map((id_rel, i) => ({
+        id_rel, date: (i < 3 ? "2024" : "2025") + "-01-0" + (i + 1) + "T12:00:00Z", seconds: 5,
+    })));
+    await page.goto("#/recap");
+    await page.getByLabel("Recap year").fill("2025");
+    await page.getByText(/Your year in music/).click();
+    await expect(page.getByText("Most active day")).toBeVisible();
+    await button(page, "Compare periods").click();
+    await expect(page.locator("main ol li").first()).toContainText("Amber · Singer↑ 1");
+    const download = page.waitForEvent("download");
+    await button(page, "Export CSV").click();
+    const csv = await readFile(await (await download).path(), "utf8");
+    expect(csv.split("\r\n")[1]).toContain('2,"Amber"');
+    await page.goto("#/");
+    await page.getByLabel("Based on my listening").check();
+    await page.getByLabel("Hide songs already played").check();
+    await expect(page.locator("main .feed-component .play-now")).toHaveCount(1);
+    await expect(button(page, "Play Blue").first()).toBeVisible();
+});
+
+test("personalized Discovery ranks the whole local library but only shows 50 songs", async ({ page }) => {
+    const tracks = Array.from({ length: 2239 }, (_, i) => ({
+        ...songs[0], annSongId: i + 1, songName: "Song " + (i + 1),
+        annId: i >= 2237 ? 99 : 13, artists: [], songArtist: "Artist " + i,
+    }));
+    await restore(page, [{ id_rel: 2239, date: "2025-01-01T12:00:00Z" }], [], tracks);
+    const calls = [];
+    await page.route("**/api/*random_songs", route => {
+        calls.push(route.request().postDataJSON().n);
+        return route.fulfill({ json: tracks.slice(0, 50) });
+    });
+    await page.goto("#/");
+    const feed = page.locator(".feed-component");
+    await expect(feed.locator("summary")).toContainText("50/50");
+    await page.getByLabel("Based on my listening").check();
+    await expect(button(feed, "Play Song 2238")).toBeVisible();
+    await expect(feed.locator("summary")).toContainText("50/50");
+    await page.getByLabel("Hide songs already played").check();
+    await button(feed, "Show more").click();
+    await expect(feed.locator(".play-now")).toHaveCount(50);
+    await expect(button(feed, "Play Song 2239")).toHaveCount(0);
+    await page.reload();
+    await expect(button(feed, "Play Song 2238")).toBeVisible();
+    await feed.locator("summary").click();
+    await feed.locator("details input").nth(1).fill("Song 2238");
+    await expect(feed.locator("summary")).toContainText("1/50");
+    expect(calls).toEqual([50]);
+    await button(feed, "Refresh").click();
+    await expect.poll(() => calls).toEqual([50, 50]);
+});
+
+test("personalized Discovery requests only the missing slots after excluding played songs", async ({ page }) => {
+    const tracks = Array.from({ length: 48 }, (_, i) => ({ ...songs[0], annSongId: i + 100 }));
+    await restore(page, [{ id_rel: 100, date: "2025-01-01T12:00:00Z" }], [], tracks,
+        { personalize: true, hidePlayed: true });
+    const calls = [];
+    await page.route("**/api/get_n_random_songs", route => {
+        calls.push(route.request().postDataJSON().n);
+        return route.fulfill({ json: songs });
+    });
+    await page.goto("#/");
+    const feed = page.locator(".feed-component");
+    await expect(feed.locator("summary")).toContainText("50/50");
+    await button(feed, "Show more").click();
+    await expect(feed.locator(".play-now")).toHaveCount(50);
+    expect(calls).toEqual([3]);
+});
+
+test("rank song types and genres already available from anime pages", async ({ page }) => {
+    await restore(page, [{ id_rel: 1, date: "2025-01-03T12:00:00Z", seconds: 5 }]);
+    await page.route("https://anisongdb.com/api/annId_request", route => route.fulfill({
+        json: [{ ...songs[0], linked_ids: { myanimelist: 123 } }],
+    }));
+    await page.route("https://jikan.lucashdo.com/v1/anime/123", route => route.fulfill({
+        json: { data: { genres: [{ name: "Adventure" }], titleEnglish: "Example" } },
+    }));
+    await page.goto("#/anime/13");
+    await expect.poll(async () => (await records(page, "thumbnails"))[0]?.genres).toEqual(["Adventure"]);
+    await page.goto("#/recap");
+    await page.getByLabel("Recap year").fill("2025");
+    await button(page, "Rankings").click();
+    await button(page, "Anime genres").click();
+    await expect(page.getByText("Adventure · 1 play")).toBeVisible();
+    await button(page, "Song type").click();
+    await expect(page.locator("main ol li").first()).toContainText("1 play");
+});
+
+test("backup preview shows name conflicts before cancel and leaves data intact", async ({ page }) => {
+    await page.goto("#/playlist");
+    await create(page, "Create your first playlist", "Conflict");
+    await button(page, "Settings").click();
+    const data = { format: "ASP-1", full: false, songs, playlists: [
+        { id: 1, title: "Conflict", thumbnail: "", songsCollections: [1] },
+    ] };
+    let message;
+    page.once("dialog", dialog => { message = dialog.message(); return dialog.dismiss(); });
+    await page.locator("#configsModal input[type=file]").setInputFiles({
+        name: "backup.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(data)),
+    });
+    await expect.poll(() => message).toContain("Matching playlist names");
+    expect(message).toContain("Conflict");
+    expect(await records(page, "songs")).toHaveLength(0);
+    expect(await records(page, "playlists")).toHaveLength(1);
 });

@@ -70,6 +70,11 @@ export function readSong(input: unknown, allowUnavailable = false): JsonSong {
 
 export function playlistMetadata(list: Partial<PlaylistType>) {
     const meta: Partial<PlaylistType> = {};
+    if (typeof list.category === "string") meta.category = list.category.trim();
+    if (list.pinned === true) meta.pinned = true;
+    if (Number.isSafeInteger(list.order)) meta.order = list.order;
+    if (Array.isArray(list.artwork)) meta.artwork = list.artwork.slice(0, 4)
+        .filter(url => typeof url === "string" && url.startsWith("https://")).map(coverUrl);
     if (typeof list.description === "string") meta.description = list.description;
     for (const field of ["createdAt", "updatedAt"] as const) {
         const time = list[field];

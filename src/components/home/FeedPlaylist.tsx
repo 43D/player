@@ -14,6 +14,7 @@ export default function FeedPlaylist() {
             <Link className="btn btn-sm btn-outline-secondary" to="/playlist">{t.openPlaylists}</Link>
         </header>
         <RequestStatus query={query} />
-        {query.data && <PlaylistCards playlists={query.data.slice(-9).reverse()} compact />}
+        {query.data && <PlaylistCards playlists={query.data.toSorted((a, b) =>
+            Number(!!b.pinned) - Number(!!a.pinned) || (a.order ?? Infinity) - (b.order ?? Infinity) || b.id! - a.id!).slice(0, Math.max(9, query.data.filter(p => p.pinned).length))} compact />}
     </section>;
 }

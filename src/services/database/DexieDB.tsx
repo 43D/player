@@ -7,6 +7,10 @@ export type PlaylistType = {
     description?: string;
     createdAt?: string;
     updatedAt?: string;
+    pinned?: boolean;
+    category?: string;
+    order?: number;
+    artwork?: string[];
     favorites?: boolean;
     thumbnail: string;
     songsCollections: number[]; // ids de músicas
@@ -18,6 +22,7 @@ export type QueueType = {
 };
 
 export type ListenedType = {
+    id?: number;
     id_rel: number;
     date: string;
     seconds?: number;
@@ -26,10 +31,21 @@ export type ListenedType = {
 export type ThumbnailType = {
     annId: number;
     url: string;
+    genres?: string[];
     updatedAt?: number;
 };
 
+export type Daily = {
+    day: string;
+    count: number;
+    hours: number[];
+    songs: Record<number, { count: number; last: string; measured: number; estimated: number }>;
+};
+export type CachedMedia = { annSongId: number; blob: Blob; size: number; url: string; video: boolean };
+
 export class ASPDatabase extends Dexie {
+    daily!: Table<Daily, string>;
+    media!: Table<CachedMedia, number>;
     songs!: Table<JsonSong, number>;
     playlists!: Table<PlaylistType, number>;
     queue!: Table<QueueType, number>;
@@ -49,6 +65,11 @@ export class ASPDatabase extends Dexie {
             listened: "++id,id_rel,date",
             listenedPlaylist: "++id,id_rel,date",
             thumbnails: "annId,url",
+        });
+        // Keep older records (including songsData). Only playback history uses secondary indexes.
+        this.version(2).stores({
+            songs: "annSongId", playlists: "++id", queue: "++id", thumbnails: "annId",
+            daily: "day", media: "annSongId",
         });
         this.playlists.hook("creating", (_, list) => {
             list.createdAt ??= new Date().toISOString();

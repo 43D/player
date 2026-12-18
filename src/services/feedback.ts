@@ -12,8 +12,7 @@ export async function copyLink(url: string) {
     }
 }
 
-export async function sharePage(title: string) {
-    const url = location.href;
+export async function sharePage(title: string, url = location.href) {
     if (navigator.share) {
         try {
             await navigator.share({ title: "Anime Song Player · " + title, text: title, url });

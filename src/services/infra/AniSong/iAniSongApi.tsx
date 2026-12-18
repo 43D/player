@@ -20,6 +20,7 @@ export type JsonSong = {
     animeENName: string;
     animeJPName: string;
     animeVintage: string;
+    failedAt?: string;
     animeCategory?: string;
     animeType: string;
     songType: string;
@@ -42,11 +43,11 @@ export type JsonSong = {
 
 export declare interface iAniSongApi {
     fetchAllSong: (parse: string) => Promise<JsonSong[]>;
-    fetchRandomAnime: () => Promise<JsonSong[]>;
+    fetchRandomAnime: (count: number) => Promise<JsonSong[]>;
     fetchArtistComposerById: (parse: number) => Promise<JsonSong[]>;
     fetchComposerById: (parse: number) => Promise<JsonSong[]>;
     fetchArtistById: (parse: number) => Promise<JsonSong[]>;
     fetchSongById: (parse: number) => Promise<JsonSong[]>;
     fetchSeasonSongs: (season: SeasonType, year: number) => Promise<JsonSong[]>;
-    fetchSongByListId: (annIds: number[]) => Promise<JsonSong[]>;
+    fetchBySongIds: (songIds: number[]) => Promise<JsonSong[]>;
 };

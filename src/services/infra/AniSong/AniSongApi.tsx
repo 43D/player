@@ -45,7 +45,7 @@ export const AniSongApi = (signal?: AbortSignal): iAniSongApi => {
         return songs;
     };
 
-    const fetchRandomAnime = () => post("/get_50_random_songs", {});
+    const fetchRandomAnime = (count: number) => post("/get_n_random_songs", { n: count });
 
     const fetchAllSong = (parse: string) => post("/search_request", {
         anime_search_filter: { search: parse, partial_match: true },
@@ -96,9 +96,9 @@ export const AniSongApi = (signal?: AbortSignal): iAniSongApi => {
         season: `${season} ${year}`
     });
 
-    const fetchSongByListId = (annIds: number[]) => post("/ann_ids_request", {
+    const fetchBySongIds = (songIds: number[]) => post("/ann_song_ids_request", {
         ignore_duplicate: false,
-        ann_ids: annIds
+        ann_song_ids: songIds
     });
 
     return {
@@ -109,7 +109,7 @@ export const AniSongApi = (signal?: AbortSignal): iAniSongApi => {
         fetchArtistById,
         fetchSongById,
         fetchSeasonSongs,
-        fetchSongByListId
+        fetchBySongIds
     }
 }
 

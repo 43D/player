@@ -171,3 +171,27 @@ export function entityRanking(rows: Row[], kind: "Artist" | "Composer" | "Anime"
     }
     return [...totals.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }
+
+export function previousDates(start: string, until: string, period: Period) {
+    if (period === "Lifetime") return;
+    const first = new Date(start);
+    const last = new Date(start);
+    last.setDate(last.getDate() - 1);
+    if (period === "Week" || period === "Custom") {
+        const days = Math.round((Date.parse(until) - Date.parse(start)) / 86400000);
+        first.setDate(first.getDate() - days);
+    } else first.setMonth(first.getMonth() - (period === "Year" ? 12 : period === "Month" ? 1 : 3));
+    if (first.getFullYear() < 1900) return;
+    return { from: localDay(first), to: localDay(last) };
+}
+
+export function recapCSV(rows: Row[]) {
+    const cell = (text: string) => {
+        const safe = /^[\s]*[=+@-]/.test(text) ? "'" + text : text;
+        return '"' + safe.replaceAll('"', '""') + '"';
+    };
+    return ["annSongId,song,artist,anime,plays,seconds,estimated_plays,last_utc",
+        ...rows.map(row => [row.song.annSongId, cell(row.song.songName), cell(row.song.songArtist ?? ""),
+            cell(row.anime), row.count, row.seconds.toFixed(2), row.estimated, cell(row.last)].join(","))
+    ].join("\r\n");
+}

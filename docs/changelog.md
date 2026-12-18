@@ -6,13 +6,20 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 
 ### Added
 
+- Search and select multiple tracks in the queue, review this tab’s listening history, choose how to handle unavailable tracks and set the timer to a track or queue boundary.
+- Open Favorites or Offline media from Playlists. Organize lists by category, pin them to Home, reorder them manually and create covers from permitted anime artwork.
+- Opt in to local media storage during playback. The player keeps one complete version per track up to 500 MiB, subject to available space and server restrictions. Backups exclude media.
+- Review backup conflicts, storage estimates, unused songs and unavailable tracks. Pause history recording or remove a single play.
+- Compare the previous period and ranking changes, view annual highlights and song type or genre statistics, and export the displayed order as CSV.
+- Personalize Discovery locally, hide heard songs, save searches and share filtered links.
+
 - Save the queue, a group of search results, a season or a Recap as a playlist in the displayed order. Add individual tracks from the queue to new or existing playlists.
 - Reorder tracks by dragging or using the keyboard. Undo queue changes, repeat a track, resume playback, switch sources and set a sleep timer.
 - Mark favorites, edit playlist descriptions and covers, duplicate playlists, filter tracks and manage selections in bulk.
 - Explore personal listening history by week, month, season, year, custom dates or all time. Compare periods, view rankings and activity charts, and export a summary image.
 - Filter by anime, song, artist, composer, song type, year, season and format. Browse an entire year of releases, artist credits, anime galleries and public statistics.
 - Choose English, Brazilian Portuguese or Spanish, with browser language detection on first use. Customize the theme, accent color, default filters, Home sections and keyboard shortcuts.
-- Reopen the app offline to browse local playlists and history. The player now indicates connection loss and available updates. Streaming still requires an internet connection.
+- Reopen the app offline to browse local playlists and history. The player now indicates connection loss and available updates. Unsaved tracks require a connection.
 
 ### Changed
 
@@ -38,11 +45,16 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 
 - Added Playwright tests for Chromium and Firefox and GitHub Actions checks for tests, lint and production builds. Restored manual GitHub Pages deployment and moved project documentation to `docs/`.
 
+### Release candidate fixes
+
+- Offline retry keeps the selected track. Queue edits, volume and mute synchronize across tabs. Undo restores playback position and state. Playback now saves checkpoints every five seconds.
+- Deduplicate history on restore by track and timestamp, keeping the longest measurement. Daily aggregates avoid reading raw history on playback updates.
+- Refresh incomplete playlists by song ID, report unmatched IDs and cancel pending requests on navigation.
+- Upgrade IndexedDB to version 2, retaining legacy records, and remove the obsolete build path helper.
+
 ### Known issues
 
-- The Firefox reconnection test failed in [CI run #1](https://github.com/43D/player/actions/runs/50285844279/job/155103462638) and [CI run #2](https://github.com/43D/player/actions/runs/50293187110/job/155128243439). The cause is still under investigation.
-- Connection loss can advance the queue past the intended track. Undoing a queue clear restores the tracks but can lose the playback position.
-- Queue contents and actual playback volume can differ across tabs. Duplicate history records in a backup can inflate Recap totals. See [items 1–10](./ROADMAP-RC.md#1-correções-prioritárias) for details.
+- The Firefox reconnection test failed in [CI run #1](https://github.com/43D/player/actions/runs/50285844279/job/155103462638) and [CI run #2](https://github.com/43D/player/actions/runs/50293187110/job/155128243439). The revised test checks connectivity, the requested track, the playing event and the playback clock. Local checks passed. A new GitHub Actions run is pending.
 
 ## (13/01/2025)
 * Update links AMQ

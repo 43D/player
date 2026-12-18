@@ -179,7 +179,7 @@ Para alterações de código, use `npm test`, `npm run lint` e `npm run build`. 
 - **Carga** · Uma playlist de 3.000 músicas manteve 40 linhas renderizadas no início e 80 no fim. O Recap contou as 200.009 reproduções de teste. A abertura do resumo levou cerca de 6,9 segundos no Edge, uma oportunidade de otimização para bibliotecas desse tamanho.
 - **Armazenamento** · A interface orientou o usuário com o IndexedDB indisponível. A classificação de erros cobre falta de espaço. O esquema ASP v1 foi preservado para manter compatibilidade. As consultas usam as chaves primárias e os índices de data e de referência do histórico. A revisão removeu métodos sem uso e evitou regravar músicas, fila e capas iguais.
 - **Cache** · A busca e a Season reutilizam até 16 resultados recentes por cinco minutos. Capas remotas expiram em 30 dias. A primeira gravação de capa da sessão remove as vencidas e repete a limpeza após 24 horas se houver nova gravação. Também é possível limpar o cache nas configurações. Capas escolhidas para playlists ficam fora dessa limpeza.
-- **PWA** · Instalação e abertura verificadas no Chromium do Ubuntu em perfil temporário, inclusive com a preferência de janela independente. O build reabriu offline com playlists e histórico locais. O teste de atualização detectou uma nova versão. Os arquivos de áudio e vídeo continuam dependendo da rede.
+- **PWA** · Instalação e abertura verificadas no Chromium do Ubuntu em perfil temporário, inclusive com a preferência de janela independente. O build reabriu offline com playlists e histórico locais. O teste de atualização detectou uma nova versão. Na versão testada nessa etapa, áudio e vídeo dependiam da rede. A [candidata](./ROADMAP-RC.md) acrescentou o salvamento opcional de mídias.
 - **Segundo plano** · Em uma janela do Chromium no Ubuntu, outra aba permaneceu em primeiro plano por 5 minutos e 10 segundos. Com a aba do player oculta e áudio de teste, dez faixas de 30 segundos terminaram e a 11ª iniciou. Cada faixa concluída registrou 30 segundos. A tela bloqueada e o comportamento em celulares continuam pendentes.
 - **Automação** · Os 32 testes de lógica, o lint e o build passaram no Windows e no Ubuntu. Os nove cenários de navegador passaram em 18 execuções por sistema, com Edge e Firefox no Windows e Chromium e Firefox no Ubuntu em WSL. Os [cenários Playwright](../tests/browser/player.spec.mjs) exercitam playlists, sincronização entre abas, Season, fila, Recap, backups, migração e recuperação de rede. O [GitHub Actions](../.github/workflows/checks.yml) foi configurado sem etapa de publicação. A execução no GitHub depende do envio ao repositório.
 
@@ -196,7 +196,7 @@ Avaliar caso a caso, mantendo o site estático. Estas possibilidades ficam separ
 | Ranking global de músicas | Serviço para receber e consolidar reproduções. |
 | Backup automático na nuvem | Integração com um serviço de armazenamento. |
 | Proxy permanente para APIs com CORS | Serviço intermediário ou alteração na API externa. |
-| Reprodução offline de músicas | Permissões de uso, acesso aos arquivos e espaço local. |
+| Reprodução offline de músicas | Implementada no item 61 da candidata, sujeita a permissões de uso, acesso aos arquivos e espaço local. |
 | Prévias de links no Discord e em redes sociais | Metadados acessíveis aos serviços que geram as prévias. |
 | Tradução automática de sinopses | Serviço de tradução ou catálogo multilíngue. |
 

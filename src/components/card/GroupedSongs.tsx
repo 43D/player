@@ -1,14 +1,14 @@
 import Windowed from "../Windowed";
 import BatchTools from "./BatchTools";
 import { useState } from "react";
-import { matches, type Criteria } from "../../services/filters";
+import { choices, fields, matches, type Criteria } from "../../services/filters";
 import SongFilters from "./SongFilters";
 import CreatePlaylistButton from "../playlist/CreatePlaylistButton";
 import { player } from "../../services/player";
 import { songTypeText, type Messages } from "../../i18n";
 import { usePageFilter, useMessages, useConfig } from "../../services/preferences";
 import { filters, type Filters } from "../../services/settings";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import SongCardList, { type SongListProps } from "./SongCardList";
 import type { JsonSong } from "../../services/infra/AniSong/iAniSongApi";
 
@@ -60,9 +60,27 @@ function TrackActions({ songs, title }: { songs: JsonSong[]; title: string }) {
 export default function GroupedSongs({ songList, remove, context, move, title, playlistId }: SongListProps & { context: Page; playlistId?: number; title?: string }) {
     const t = useMessages();
     const { japaneseTitles } = useConfig();
-    const [group, setGroup] = usePageFilter(context);
-    const [reverse, setReverse] = useState(false);
-    const [criteria, update] = useState<Criteria>({});
+    const [localGroup, changeGroup] = usePageFilter(context);
+    const [localReverse, changeReverse] = useState(false);
+    const [localCriteria, changeCriteria] = useState<Criteria>({});
+    const [params, write] = useSearchParams();
+    const search = context === "search";
+    const group = search ? filters.search.find(key => params.get("group") === key) ?? localGroup : localGroup;
+    const reverse = search ? params.get("reverse") === "1" : localReverse;
+    const criteria: Criteria = search ? Object.fromEntries([...fields, ...choices]
+        .filter(key => params.has(key)).map(key => [key, params.get(key)])) : localCriteria;
+    function apply(next: Criteria, by: Group, backwards: boolean) {
+        if (!search) {
+            changeCriteria(next);
+            changeGroup(by);
+            changeReverse(backwards);
+            return;
+        }
+        const values = new URLSearchParams({ group: by });
+        if (backwards) values.set("reverse", "1");
+        for (const [key, value] of Object.entries(next)) if (value) values.set(key, value);
+        write(values, { replace: true });
+    }
     const [selected, change] = useState<Set<number>>();
     const selection = selected && { ids: selected, toggle(id: number) {
         const ids = new Set(selected);
@@ -81,7 +99,7 @@ export default function GroupedSongs({ songList, remove, context, move, title, p
         for (const [, bucket] of groups) bucket.songs.reverse();
     }
     return <>
-        <SongFilters songs={songList} criteria={criteria} update={update} total={filtered.length} search={context === "search"} />
+        <SongFilters songs={songList} criteria={criteria} update={next => apply(next, group, reverse)} total={filtered.length} search={context === "search"} />
         {!filtered.length && <p>{t.noSongs}</p>}
         {title && filtered.length > 0 && <div className="mb-2"><TrackActions songs={groups.flatMap(([, bucket]) => bucket.songs)} title={title} /></div>}
         <BatchTools selected={selected} change={change} current={playlistId}
@@ -89,9 +107,9 @@ export default function GroupedSongs({ songList, remove, context, move, title, p
         <div className="filter-row mb-3" aria-label={t.groupBy} role="group">
             <span>{t.groupBy}</span>
             {filters[context].map(label => <button key={label} className="filter-chip"
-                aria-pressed={group === label} onClick={() => { setGroup(label); setReverse(false); }}>{t[label]}</button>)}
+                aria-pressed={group === label} onClick={() => apply(criteria, label, false)}>{t[label]}</button>)}
             <button className="btn btn-sm btn-outline-secondary" aria-label={t.reverse} aria-pressed={reverse}
-                onClick={() => setReverse(!reverse)}><i aria-hidden="true" className={reverse ? "bi bi-sort-alpha-up" : "bi bi-sort-alpha-down"} /></button>
+                onClick={() => apply(criteria, group, !reverse)}><i aria-hidden="true" className={reverse ? "bi bi-sort-alpha-up" : "bi bi-sort-alpha-down"} /></button>
         </div>
         {move && (group !== "All" || reverse) && <p className="small">{t.orderHint}</p>}
         <Windowed count={groups.length} height={120}>{(start, end) => groups.slice(start, end).map(([key, bucket]) => <div key={key} className="mb-3">

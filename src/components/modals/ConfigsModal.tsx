@@ -91,6 +91,10 @@ export default function ConfigsModal() {
                     {([
                         ["disableTitles", "disabled-titles", t.hideTitles],
                         ["autoplay", "autoplay", t.autoplay],
+                        ["skipMissing", "skip-missing", t.skipMissing],
+                        ["reconnect", "reconnect", t.reconnect],
+                        ["privateListening", "private", t.privateListening],
+                        ["offlineMedia", "offline-media", t.offlineMedia],
                     ] as const).map(([key, id, title]) =>
                         <label className="form-check form-switch" key={key}>
                             <input className="form-check-input" type="checkbox" role="switch" id={"switch-" + id} checked={config[key]} onChange={e => configure({ [key]: e.target.checked })} />

@@ -13,16 +13,14 @@ export default function PlayerController({ panel, toggle }: Props) {
     const servers = { EU1: t.europe, ANW: t.west, ANE: t.east } as const;
     const bottom = useRef<HTMLElement>(null);
     const config = useConfig();
-    const [minutes, setMinutes] = useState(0);
+    const { sleep = 0, deadline, waiting, local, failedSources, time, duration, song, paused, source, loading, error, current, ids } = usePlayback();
+    const [now, setNow] = useState(Date.now);
     useEffect(() => {
-        if (!minutes) return;
-        const timer = window.setTimeout(() => {
-            player.pause();
-            setMinutes(0);
-        }, minutes * 60000);
-        return () => clearTimeout(timer);
-    }, [minutes]);
-    const { failedSources, time, duration, song, paused, source, loading, error, current, ids } = usePlayback();
+        if (!deadline) return;
+        const timer = window.setInterval(() => setNow(Date.now()), 500);
+        return () => clearInterval(timer);
+    }, [deadline]);
+    const countdown = deadline && secondToTimer(Math.min(sleep * 60, Math.ceil((deadline - now) / 1000)));
     const remaining = config.secondsMode === "remaining";
     const artist = song?.artists[0];
     const artistName = song?.songArtist || artist?.names[0];
@@ -36,7 +34,8 @@ export default function PlayerController({ panel, toggle }: Props) {
         return () => observer.disconnect();
     }, []);
     return <footer id="bottom-menu" ref={bottom} className="fixed-bottom bg-body border-top p-2">
-        {error && <div role="alert" className="text-center text-danger">{t.retryTrack}</div>}
+        {error && <div role="alert" className="text-center text-danger">{t.retryTrack}
+            {waiting && config.reconnect && <button className="btn btn-sm btn-outline-secondary ms-2" onClick={() => player.pause()}>{t.stopRetry}</button>}</div>}
         <div className="d-flex flex-column flex-md-row gap-2 align-items-center">
             <div className="track-info px-2">
                 <div className="d-flex align-items-center gap-2 small">
@@ -97,10 +96,12 @@ export default function PlayerController({ panel, toggle }: Props) {
                             <i className="bi bi-repeat-1 me-2" aria-hidden="true" />{t.repeatOne}
                         </button>
                         <label className="d-flex gap-2 align-items-center px-3 my-1 small">{t.sleepTimer}
-                            <select className="form-select form-select-sm w-auto" value={minutes} onChange={e => setMinutes(+e.target.value)}>
+                            <select className="form-select form-select-sm w-auto" value={sleep} onChange={e => player.setSleep(+e.target.value)}>
+                                <option value="-1">{t.endTrack}</option><option value="-2">{t.endQueue}</option>
                                 {[0, 5, 10, 15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n ? n + " min" : t.off}</option>)}
                             </select>
                         </label>
+                        {countdown && <output className="d-block text-center">{countdown}</output>}
                         <button className="dropdown-item" id="btn-link" disabled={!source} onClick={() => player.link()}><i aria-hidden="true" className="bi bi-link-45deg me-2" />{t.getLink}</button>
                         <hr className="dropdown-divider" />
                         <fieldset>
@@ -122,7 +123,7 @@ export default function PlayerController({ panel, toggle }: Props) {
                         {!!failedSources?.length && <details className="small px-3 text-danger">
                             <summary>{t.failedSources}</summary>{failedSources.join(", ")}
                         </details>}
-                        {source && <small className="d-block px-3">{t.now} {qualities[source.quality]} · {servers[source.server]}</small>}
+                        {source && <small className="d-block px-3">{t.now} {qualities[source.quality]} · {local ? t.downloads : servers[source.server]}</small>}
                     </div>
                 </div>
                 <button aria-label={t.showVideo} className="btn btn-outline-secondary rounded-circle" aria-pressed={panel === "video"} disabled={!source?.video} onClick={() => toggle("video")}><i aria-hidden="true" className="bi bi-film" /></button>

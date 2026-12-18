@@ -419,4 +419,54 @@ export const pt: typeof en = {
     listClearHint: "Playlists e suas contagens de reprodução",
 
     reloadPage: "Recarregar página",
+
+    noResultIds: "A AniSongDB não encontrou estes IDs de música. Os registros existentes foram mantidos.",
+    skipMissing: "Pular músicas indisponíveis",
+    reconnect: "Retomar quando a conexão voltar",
+    privateListening: "Pausar registro de reproduções",
+    offlineMedia: "Salvar mídia ao ouvir (até 500 MiB). Ative apenas para conteúdo que você tem permissão para guardar.",
+    endTrack: "Fim da faixa",
+    endQueue: "Fim da fila",
+    stopRetry: "Cancelar retomada automática",
+    offlineFailed: "Não foi possível salvar a faixa offline. Verifique o espaço e o acesso ao servidor.",
+
+    downloads: "Mídias offline",
+    sessionHistory: "Tocadas nesta aba",
+    queueSearch: "Pesquisar na fila",
+    selectTrack: "Selecionar",
+
+    inspectStorage: "Revisar armazenamento e faixas",
+    estimates: "Tamanhos estimados dos dados, sem índices",
+    orphans: "Músicas sem vínculo",
+    failedTracks: "Registros ausentes, mídias inválidas ou falha na última reprodução",
+    removeOrphans: "Remover músicas sem vínculo listadas",
+    conflicts: "Nomes repetidos (listas idênticas são ignoradas e as demais recebem outro nome)",
+    keptSongs: "Músicas locais preservadas",
+    restoreChanges: "A fila e as preferências serão substituídas. Escutas repetidas mantêm a maior medição.",
+
+    category: "Categoria",
+    pinList: "Fixar na página inicial",
+    manualOrder: "Ordem manual",
+    createArt: "Usar capas dos animes",
+    artConsent: "Use links para as imagens dos animes apenas com permissão. Substituir a capa atual?",
+    noArt: "Nenhuma imagem disponível. Abra a página de um anime para carregar a capa.",
+
+    genres: "Gêneros dos animes",
+    genreHint: "Inclui apenas os gêneros disponíveis nas páginas de animes abertas neste dispositivo.",
+    highlights: "Seu ano em músicas",
+    busiest: "Dia com mais reproduções",
+    rankChanges: "Mudanças nas suas músicas mais ouvidas",
+    newEntry: "Nova",
+    csvExport: "Exportar CSV",
+
+    personalize: "Com base no que ouvi",
+    hidePlayed: "Ocultar músicas já ouvidas",
+    recommendHint: (limit: number) => `Até ${limit} músicas, com prioridade para artistas, compositores e animes do seu histórico.`,
+    savedQueries: "Pesquisas salvas",
+    saveQuery: "Salvar pesquisa",
+    forgetQuery: "Remover pesquisa salva",
+
+    removeMarked: "Remover",
+
+    offlineHelp: "Em Configurações, ative o salvamento de mídia e ouça uma música online para guardá-la neste dispositivo.",
 };

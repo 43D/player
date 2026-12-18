@@ -50,7 +50,7 @@ export function configure(changes: Partial<ConfigData>) {
     applyConfig();
 }
 
-function subscribe(listener: () => void) {
+export function subscribe(listener: () => void) {
     listeners.add(listener);
     return () => { listeners.delete(listener); };
 }

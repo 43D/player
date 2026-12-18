@@ -4,22 +4,22 @@ import { db, library } from "./useDexieDB";
 import { coverUrl, serializeBackup, importPlan, titleKey, type Backup, type ImportMode } from "./backup";
 import type { PlaylistType } from "./DexieDB";
 
-export function savePlaylist(name: string, cover: string, id?: number, source?: { title: string; ids: number[] }, description = "") {
+export function savePlaylist(name: string, cover: string, id?: number, source?: { title: string; ids: number[] }, description = "", options: Pick<PlaylistType, "category" | "pinned" | "artwork"> = {}) {
     return db.transaction("rw", db.playlists, async () => {
         const title = name.trim();
         if (!title) throw new Error(getMessages().enterName);
         const thumbnail = coverUrl(cover);
         if (!id && source && title === source.title) {
             const plan = importPlan({ title, thumbnail, songsCollections: source.ids }, await db.playlists.toArray(), "create");
-            return db.playlists.add({ ...plan, description });
+            return db.playlists.add({ ...plan, description, ...options });
         }
         const collision = await db.playlists.filter(p => p.id !== id && titleKey(p.title) === titleKey(title)).first();
         if (collision) throw new Error(getMessages().duplicate);
         if (id) {
-            if (!await db.playlists.update(id, { title, thumbnail, description })) throw new Error(getMessages().playlistMissing);
+            if (!await db.playlists.update(id, { title, thumbnail, description, ...options })) throw new Error(getMessages().playlistMissing);
             return id;
         }
-        return db.playlists.add({ title, thumbnail, description, songsCollections: source?.ids ?? [] });
+        return db.playlists.add({ title, thumbnail, description, ...options, songsCollections: source?.ids ?? [] });
     });
 }
 
@@ -83,5 +83,15 @@ export function toggleFavorite(id: number) {
         if (existing?.id) return editTracks(existing.id, [id], existing.songsCollections.includes(id));
         const plan = importPlan({ title: getMessages().favorite, thumbnail: "", songsCollections: [id] }, lists, "create");
         await db.playlists.add({ ...plan, favorites: true });
+    });
+}
+
+export function moveList(id: number, delta: number) {
+    return db.transaction("rw", db.playlists, async () => {
+        const lists = (await db.playlists.toArray()).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity));
+        const i = lists.findIndex(list => list.id === id);
+        if (i < 0 || !lists[i + delta]) return;
+        lists.splice(i + delta, 0, ...lists.splice(i, 1));
+        await db.playlists.bulkPut(lists.map((list, order) => ({ ...list, order })));
     });
 }

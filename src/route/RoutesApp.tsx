@@ -10,6 +10,7 @@ const RecapIndex = lazy(() => import("../components/recap"));
 const SeasonIndex = lazy(() => import("../components/Season"));
 const ArtistIndex = lazy(() => import("../components/artist"));
 const AnimeIndex = lazy(() => import("../components/anime"));
+const Favorites = lazy(() => import("../components/playlist/Favorites"));
 const PlaylistIndex = lazy(() => import("../components/playlist"));
 const PlaylistEditIndex = lazy(() => import("../components/playlist/playlist-edit"));
 
@@ -26,6 +27,8 @@ export default function RoutesApp() {
             <Route path="/search/:parse?" element={<SearchIndex />} />
             <Route path="/anime/:idAnime" element={<AnimeIndex />} />
             <Route path="/artist/:idArtist" element={<ArtistIndex />} />
+            <Route path="/offline" element={<Favorites offline />} />
+            <Route path="/favorites" element={<Favorites />} />
             <Route path="/playlist" element={<PlaylistIndex />} />
             <Route path="/playlist/:idPlaylist" element={<PlaylistEditIndex />} />
             <Route path="*" element={<NotFoundIndex />} />

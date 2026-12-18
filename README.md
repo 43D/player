@@ -4,7 +4,7 @@ Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por
 
 [Abrir o site publicado](https://player.43d.dev.br/) · [Novidades](./docs/changelog.md) · [Roadmap da candidata](./docs/ROADMAP-RC.md)
 
-> **Candidata à produção em revisão.** O site publicado pode estar em uma versão anterior. Na [execução de 18/12/2026](https://github.com/43D/player/actions/runs/50293187110/job/155128243439), 17 dos 18 testes de interface passaram. O teste de retomada após perda de conexão falhou no Firefox. A publicação no GitHub Pages é manual.
+> **Candidata à produção em revisão.** A retomada no Firefox foi corrigida e testada localmente após a [falha anterior no GitHub Actions](https://github.com/43D/player/actions/runs/50293187110/job/155128243439). A confirmação na CI continua pendente. A publicação é manual.
 
 ## Como usar
 
@@ -13,6 +13,9 @@ Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por
 | Encontrar músicas | Pesquise por anime, faixa, artista ou compositor. Em **Temporada**, escolha uma estação ou o ano inteiro. |
 | Montar uma playlist | Adicione as faixas à **Fila**, arraste para ordenar e escolha **Salvar como playlist**. Também é possível criar uma playlist a partir de um grupo de resultados. |
 | Rever as músicas que você mais ouviu | Na página inicial, escolha **Abrir resumo**. Selecione um período, compare escutas ou crie uma playlist na ordem exibida. |
+| Organizar a biblioteca | Abra **Playlists** para acessar as favoritas e as mídias offline. Ao editar uma playlist, escolha uma categoria ou fixe a lista na página inicial. Use as setas para mudar a ordem manual. |
+| Encontrar novas músicas | Em **Descobertas**, ative **Com base no que ouvi** para receber até 50 sugestões e, se quiser, oculte as faixas já ouvidas. Na busca, salve uma pesquisa com a estrela ou compartilhe os filtros pelo link. |
+| Controlar a reprodução | Em **Configurações**, escolha se o player deve pular faixas indisponíveis, retomar ao recuperar a conexão ou pausar o histórico. O temporizador também pode parar ao fim da faixa ou da fila. |
 | Personalizar a interface | Em **Configurações**, escolha idioma, tema, cor de destaque, filtros padrão e a ordem das seções da página inicial. |
 
 A interface está disponível em português brasileiro, inglês e espanhol. Na primeira visita, o player usa as preferências de idioma do navegador.
@@ -23,11 +26,19 @@ A interface está disponível em português brasileiro, inglês e espanhol. Na p
 
 O player guarda playlists, fila, preferências e histórico neste navegador. **Antes de limpar os dados do site ou trocar de dispositivo**, abra **Configurações → Dados e backups → Backup completo** e guarde o arquivo JSON.
 
-- **Restaurar backup** mescla músicas, playlists e histórico. Ao restaurar uma cópia completa, a fila e as configurações salvas no arquivo substituem as atuais após a confirmação.
+- **Restaurar backup** mostra uma prévia das listas, músicas e conflitos antes de mesclar os dados. Escutas da mesma música no mesmo instante mantêm a medição mais longa. Uma cópia completa substitui a fila e as configurações após a confirmação, preservando a opção local de salvar mídia.
 - **Importar do SuperPlayer** recupera músicas e playlists da versão antiga no mesmo perfil de navegador e endereço do site. A fila antiga só é importada se a atual estiver vazia. O histórico de contagens antigo fica de fora.
 - Para transferir apenas uma playlist, use **Exportar cópia** nos detalhes dela e **Importar playlist** na página **Playlists**.
 
-Após o primeiro carregamento e a instalação do Service Worker, você pode reabrir a interface e consultar playlists e histórico sem conexão. A reprodução depende da internet. Os backups guardam as referências aos arquivos de áudio e vídeo.
+Em **Configurações → Dados e backups → Revisar armazenamento e faixas**, confira o tamanho estimado das categorias, as referências ausentes e as falhas de mídia. Revise as músicas sem vínculo antes de excluí-las. O player preserva músicas em playlists, favoritas, fila, histórico e cópias offline.
+
+## Ouvir sem conexão
+
+1. Abra o site enquanto estiver online para instalar a interface. Em **Configurações**, ative **Salvar mídia ao ouvir** apenas para conteúdo que você tem permissão para guardar.
+2. Reproduza a faixa e aguarde o download completo. Se ativar a opção durante a reprodução, o player começa a salvar a faixa em andamento. Confira as cópias disponíveis em **Playlists → Mídias offline**. O player salva uma versão por música neste navegador.
+3. Para liberar espaço, selecione **Mídias offline** na limpeza por categoria das configurações. Desativar o salvamento interrompe novos downloads e preserva os anteriores.
+
+O limite é de 500 MiB por origem, sujeito ao espaço do navegador. O salvamento pode consumir dados adicionais e depende de o servidor permitir a leitura e o armazenamento da mídia. Uma resposta parcial, bloqueada ou com `no-store` fica de fora. O navegador pode descartar dados locais. Os backups JSON guardam as referências às mídias e não incluem os arquivos de áudio ou vídeo.
 
 ## Desenvolvimento local
 

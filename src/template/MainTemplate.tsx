@@ -37,7 +37,7 @@ function Notices() {
 export default function MainTemplate({ children }: { children: ReactNode }) {
     const t = useMessages();
     const location = useLocation();
-    const key = location.key + location.pathname + location.search;
+    const key = location.pathname.startsWith("/search/") ? location.pathname : location.key + location.pathname + location.search;
     const hasVideo = useSyncExternalStore(player.subscribe, () => {
         const { loading, source } = player.snapshot();
         return source ? source.video : loading;

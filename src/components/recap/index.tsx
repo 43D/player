@@ -3,7 +3,7 @@ import RecapDetails from "./RecapDetails";
 import { seasonText } from "../../i18n";
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { formatTime, localDay, periods, recapRange, recapGroups, type Period } from "../../services/recap";
+import { formatTime, recapCSV, localDay, periods, recapRange, recapGroups, type Period } from "../../services/recap";
 import { usePageFilter, useMessages } from "../../services/preferences";
 import { filters } from "../../services/settings";
 import { useRecap } from "../../services/useRecap";
@@ -66,7 +66,15 @@ export default function RecapIndex() {
             {summary.plays === 0 ? <p className="text-body-secondary">{t.noPlays}</p> :
                 <p className="small text-body-secondary">{t.playRule} {t.measuredHint} {summary.estimated > 0 && t.estimatedPlays + " · " + summary.estimated}</p>}
             {summary.missing > 0 && <p className="alert alert-warning">{t.missingCount(summary.missing)} {t.excluded}</p>}
-            <RecapDetails summary={summary} title={title} />
+            <RecapDetails key={period + summary.start + summary.until} summary={summary} title={title} period={period}
+                exportCSV={() => {
+                    const csv = recapCSV(groups.flatMap(group => group.rows));
+                    const link = document.createElement("a");
+                    link.href = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+                    link.download = "recap-" + localDay(new Date(summary.start)) + ".csv";
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+                }} />
             {songs.length > 0 && <>
                 <div className="filter-row mb-3" role="group" aria-label={t.sortBy}>
                     <span>{t.sortBy}</span>

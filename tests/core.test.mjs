@@ -362,3 +362,12 @@ test("artist rankings credit each collaborator once per song", () => {
     const events = [25, 26, 26].map(id_rel => ({ id_rel, date: "2025-01-01" }));
     assert.deepEqual(entityRanking(recapRows(songs, countPlays(events)), "Artist"), [{ name: "A", count: 3 }, { name: "B", count: 1 }]);
 });
+
+test("anime visibility follows screen size until the user overrides it", () => {
+    assert.equal(readConfig(null, null).playerAnime, "auto");
+    assert.equal(readConfig('{"playerAnime":"unexpected"}', null).playerAnime, "auto");
+    for (const playerAnime of ["auto", "always", "never"]) {
+        const config = readConfig(JSON.stringify({ playerAnime }), null);
+        assert.equal(config.playerAnime, playerAnime);
+    }
+});

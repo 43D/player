@@ -188,3 +188,63 @@ test("legacy import keeps the selected track and resolves name conflicts only on
     expect(archive.queue).toEqual([2, 3, 1]);
     expect(archive.config.lastPlayedSongId).toBe(3);
 });
+
+test("reordered Home sections keep their spacing and show the personal ranking", async ({ page }) => {
+    await page.goto("#/playlist");
+    await create(page, "Create your first playlist", "Home playlist");
+    await page.goto("#/");
+    await button(page, "Settings").click();
+    await button(page, "Move up My playlists").click();
+    await page.locator("#configsModal .btn-close").click();
+    await expect(page.locator("#configsModal")).toBeHidden();
+    await expect(page.locator("main .playlist-grid")).toBeVisible();
+    await expect(page.locator("#home-recap")).toHaveText(/^Your 10 most played songs of \d{4}$/);
+    for (const width of [360, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const sections = page.locator("main .vstack > section");
+        await expect(sections.first()).toContainText("Home playlist");
+        const gaps = await sections.evaluateAll(nodes => nodes.slice(1).map((node, index) =>
+            node.getBoundingClientRect().top - nodes[index].getBoundingClientRect().bottom));
+        expect(gaps).toHaveLength(2);
+        expect(Math.min(...gaps)).toBeGreaterThanOrEqual(20);
+    }
+});
+
+test("player controls stay round and anime visibility can override the mobile default", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("#/search/Example");
+    await button(page, "Play all").first().click();
+    await expect(page.locator(".track-title")).toHaveText("Moon");
+    await expect(page.locator(".track-artist")).toHaveText("Singer");
+    const anime = page.locator(".track-anime");
+    await expect(anime).toBeHidden();
+    for (const width of [320, 360, 390, 412, 768, 1280]) {
+        await page.setViewportSize({ width, height: 780 });
+        const circles = page.locator(".player-buttons .rounded-circle");
+        await expect(circles).toHaveCount(6);
+        expect(await circles.evaluateAll(nodes => nodes.every(node => {
+            const { width, height } = node.getBoundingClientRect();
+            return Math.abs(width - height) < 0.01 && width >= 34;
+        }))).toBe(true);
+        expect(await page.locator("footer").evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await expect(anime).toBeVisible({ visible: width >= 768 });
+    }
+    await expect(anime).toHaveText("Example");
+    async function setDisplay(mode) {
+        await button(page, "Settings").click();
+        await page.getByLabel("Anime title in the player").selectOption(mode);
+        await page.locator("#configsModal .btn-close").click();
+        await expect(page.locator("#configsModal")).toBeHidden();
+    }
+    await setDisplay("never");
+    await expect(anime).toBeHidden();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await setDisplay("always");
+    await page.reload();
+    await expect(anime).toBeVisible();
+    await page.locator("#btn-volume").click();
+    await page.locator("#volume").press("End");
+    const percent = page.locator("#menu-volume small");
+    await expect(percent).toHaveText("100%");
+    expect(await percent.evaluate(el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1)).toBe(true);
+});

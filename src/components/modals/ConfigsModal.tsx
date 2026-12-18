@@ -80,6 +80,14 @@ export default function ConfigsModal() {
                             <span className="small text-body-secondary">{t[config.accent]}</span>
                         </div>
                     </fieldset>
+                    <label className="w-100 mb-3">{t.playerAnime}
+                        <select id="player-anime" className="form-select" value={config.playerAnime}
+                            onChange={event => configure({ playerAnime: event.target.value as ConfigData["playerAnime"] })}>
+                            <option value="auto">{t.playerAnimeAuto}</option>
+                            <option value="always">{t.playerAnimeAlways}</option>
+                            <option value="never">{t.playerAnimeNever}</option>
+                        </select>
+                    </label>
                     {([
                         ["disableTitles", "disabled-titles", t.hideTitles],
                         ["autoplay", "autoplay", t.autoplay],

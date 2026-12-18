@@ -5,7 +5,7 @@ import FeedPlaylist from "./home/FeedPlaylist";
 
 export default function MainIndex() {
     const { disableDiscovery, homeOrder, hiddenSections } = useConfig();
-    return <div className="py-3">
+    return <div className="vstack gap-4 py-3">
         {homeOrder.map(key => {
             if (key === "discovery") return !disableDiscovery && <FeedDiscovery key={key} />;
             if (hiddenSections.includes(key)) return null;

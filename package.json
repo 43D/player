@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "test": "node --test tests/core.test.mjs",
     "test:browser": "playwright test",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "@types/bootstrap": "^5.2.11",

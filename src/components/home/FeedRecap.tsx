@@ -21,9 +21,9 @@ export default function FeedRecap() {
     const query = useRecap(recapRange("Year", year));
     const rows = topTen(query.data?.rows ?? [], t.locale);
 
-    return <section className="mt-4" aria-labelledby="home-recap">
+    return <section aria-labelledby="home-recap">
         <header className="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-            <h2 className="h4 m-0" id="home-recap">{t.topTen} {year}</h2>
+            <h2 className="h4 m-0" id="home-recap">{t.topTen(year)}</h2>
             <Link className="btn btn-sm btn-outline-secondary" to="/recap">{t.openRecap}</Link>
         </header>
         <RequestStatus query={query} />

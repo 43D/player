@@ -10,7 +10,7 @@ export default function FeedDiscovery() {
     const { discoveryCount } = useConfig();
     const [expanded, setExpanded] = useState(false);
     const query = useSongs("discovery", signal => AniSongApi(signal).fetchRandomAnime());
-    return <section className="feed-component mb-4">
+    return <section className="feed-component">
         <header className="d-flex align-items-center flex-wrap gap-2 mb-3">
             <h2 className="h4 m-0 me-auto">{t.discovery}</h2>
             <button className="btn btn-sm btn-outline-secondary" disabled={query.loading}

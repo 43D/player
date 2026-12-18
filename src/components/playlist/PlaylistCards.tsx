@@ -15,7 +15,7 @@ export function Cover({ url }: { url: string }) {
 
 export default function PlaylistCards({ playlists, compact = false }: { playlists: PlaylistTypeWithListenedCount[]; compact?: boolean }) {
     const t = useMessages();
-    if (!playlists.length) return <p className="text-body-secondary">{t.noPlaylists} <CreatePlaylistButton link label={t.firstPlaylist} /></p>;
+    if (!playlists.length) return <p className="text-body-secondary mb-0">{t.noPlaylists} <CreatePlaylistButton link label={t.firstPlaylist} /></p>;
     return <div className="playlist-grid">
         {playlists.map(playlist => <article key={playlist.id}>
             <Link className="text-decoration-none text-body" to={"/playlist/" + playlist.id}>

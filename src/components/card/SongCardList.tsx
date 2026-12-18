@@ -59,15 +59,15 @@ function SongRow({ song, add, remove, detail, move, selection }: {
             <div className="dropdown">
                 <button className="btn px-3 border-start rounded-0" aria-label={t.songOptions} data-bs-toggle="dropdown"><i className="bi bi-three-dots" /></button>
                 <ul className="dropdown-menu dropdown-menu-end">
-                    <li><button className="dropdown-item" onClick={() => player.add(song.annSongId, true)}>{t.playNext}</button></li>
-                    <li><button className="dropdown-item" onClick={() => player.add(song.annSongId)}>{t.addQueue}</button></li>
+                    <li><button className="dropdown-item" onClick={() => player.add(song.annSongId, true)}><i className="bi bi-node-plus me-2" aria-hidden="true" />{t.playNext}</button></li>
+                    <li><button className="dropdown-item" onClick={() => player.add(song.annSongId)}><i className="bi bi-music-note-list me-2" aria-hidden="true" />{t.addQueue}</button></li>
                     <li><button className="dropdown-item" aria-pressed={favorites.has(id)}
                         onClick={() => toggleFavorite(id).catch(() => notify(t.saveError))}>
-                        <i aria-hidden="true" className={favorites.has(id) ? "bi bi-heart-fill me-1" : "bi bi-heart me-1"} />{t.favorite}
+                        <i aria-hidden="true" className={favorites.has(id) ? "bi bi-heart-fill me-2" : "bi bi-heart me-2"} />{t.favorite}
                     </button></li>
-                    <li><button className="dropdown-item" onClick={add}>{t.addPlaylist}</button></li>
-                    <li><button className="dropdown-item" data-bs-toggle="collapse" data-bs-target={"#" + target}>{t.songInfo}</button></li>
-                    {remove && <li><button className="dropdown-item text-danger" onClick={() => remove(song.annSongId)}>{t.removePlaylist}</button></li>}
+                    <li><button className="dropdown-item" onClick={add}><i className="bi bi-plus-circle me-2" aria-hidden="true" />{t.addPlaylist}</button></li>
+                    <li><button className="dropdown-item" data-bs-toggle="collapse" data-bs-target={"#" + target}><i className="bi bi-info-circle me-2" aria-hidden="true" />{t.songInfo}</button></li>
+                    {remove && <li><button className="dropdown-item text-danger" onClick={() => remove(song.annSongId)}><i className="bi bi-dash-circle me-2" aria-hidden="true" />{t.removePlaylist}</button></li>}
                 </ul>
             </div>
         </div>

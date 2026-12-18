@@ -25,6 +25,8 @@ export default function PlayerController({ panel, toggle }: Props) {
     const { failedSources, time, duration, song, paused, source, loading, error, current, ids } = usePlayback();
     const remaining = config.secondsMode === "remaining";
     const artist = song?.artists[0];
+    const artistName = song?.songArtist || artist?.names[0];
+    const anime = (config.japaneseTitles && song?.animeJPName) || song?.animeENName || song?.animeJPName;
     useLayoutEffect(() => {
         const menu = bottom.current!;
         const observer = new ResizeObserver(() => {
@@ -47,10 +49,23 @@ export default function PlayerController({ panel, toggle }: Props) {
                         {remaining && "−"}{secondToTimer(remaining ? duration - time : duration)}
                     </button>
                 </div>
-                <div className="d-flex align-items-baseline gap-2">
+                <div className="track-meta">
                     {song ? <>
-                        <Link className="text-truncate text-body text-decoration-none" to={"/anime/" + song.annId}>{song.songName}</Link>
-                        {artist && <Link className="text-truncate small text-body-secondary text-decoration-none" to={"/artist/" + artist.id}>{song.songArtist}</Link>}
+                        <div className="track-credits">
+                            <Link className="track-title text-truncate fw-semibold text-body" title={song.songName}
+                                to={"/anime/" + song.annId}>{song.songName}</Link>
+                            {artistName && <span className="track-artist small text-body-secondary">
+                                <i className="bi bi-mic" aria-hidden="true" />
+                                {artist ? <Link className="text-truncate" title={artistName} to={"/artist/" + artist.id}>
+                                    {artistName}
+                                </Link> : <span className="text-truncate" title={artistName}>{artistName}</span>}
+                            </span>}
+                        </div>
+                        {config.playerAnime !== "never" && anime && <Link data-mode={config.playerAnime}
+                            className="track-anime small" title={anime} to={"/anime/" + song.annId}>
+                            <i className="bi bi-tv" aria-hidden="true" />
+                            <span className="text-truncate">{anime}</span>
+                        </Link>}
                     </> : <span className="text-body-secondary small">{loading ? t.loading : t.noTrack}</span>}
                 </div>
             </div>
@@ -63,7 +78,7 @@ export default function PlayerController({ panel, toggle }: Props) {
                         <div className="d-flex align-items-center gap-2">
                             <button className="btn btn-sm btn-outline-secondary" id="volume-mute" aria-label={t.mute} aria-pressed={config.muted} onClick={mute}><i aria-hidden="true" className="bi bi-volume-mute" /></button>
                             <input id="volume" type="range" min="0" max="100" aria-label={t.volume} value={config.volume} onChange={e => setVolume(e.target.valueAsNumber)} />
-                            <small>{config.volume}%</small>
+                            <small style={{ minWidth: "40px" }}>{config.volume}%</small>
                         </div>
                     </div>
                 </div>
@@ -111,8 +126,9 @@ export default function PlayerController({ panel, toggle }: Props) {
                     </div>
                 </div>
                 <button aria-label={t.showVideo} className="btn btn-outline-secondary rounded-circle" aria-pressed={panel === "video"} disabled={!source?.video} onClick={() => toggle("video")}><i aria-hidden="true" className="bi bi-film" /></button>
-                <button id="btn-list-collapse" className="btn btn-outline-secondary rounded-pill" aria-pressed={panel === "queue"} onClick={() => toggle("queue")}>
-                    {t.queue} <small>{ids.length}</small>
+                <button id="btn-list-collapse" className="btn btn-outline-secondary rounded-pill" aria-label={t.queue + " " + ids.length} aria-pressed={panel === "queue"} onClick={() => toggle("queue")}>
+                    <i className="bi bi-music-note-list" aria-hidden="true" />
+                    <span>{t.queue}</span> <small>{ids.length}</small>
                 </button>
             </div>
         </div>

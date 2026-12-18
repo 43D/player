@@ -62,6 +62,7 @@ export interface ConfigData {
     hiddenSections: Section[];
     discoveryCount: number;
     japaneseTitles: boolean;
+    playerAnime: "auto" | "always" | "never";
     automaticLanguage: boolean;
     shortcuts: Record<string, string>;
     searches: string[];
@@ -110,6 +111,7 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
         hiddenSections: sections.filter(key => Array.isArray(now.hiddenSections) && now.hiddenSections.includes(key)),
         discoveryCount: Number.isInteger(now.discoveryCount) ? Math.min(50, Math.max(1, Number(now.discoveryCount))) : 7,
         japaneseTitles: now.japaneseTitles === true,
+        playerAnime: now.playerAnime === "always" || now.playerAnime === "never" ? now.playerAnime : "auto",
         automaticLanguage: now.automaticLanguage === true,
         shortcuts: shortcuts(now.shortcuts),
         searches: Array.isArray(now.searches) ? now.searches.filter(s => typeof s === "string").slice(0, 10) : [],

@@ -122,5 +122,5 @@ Avaliar cada proposta separadamente, preservando o funcionamento do site estáti
 
 - [ ] **64** — Validar o commit escolhido para produção. Conferir testes, lint, build, reprodução, backups, atualizações do PWA e pendências conhecidas. Registrar a decisão de lançamento.
 - [ ] **65** — Executar o [deploy manual](./main-devs.md#publicação-manual) no GitHub Pages quando autorizado. Registrar o commit publicado.
-- [ ] **66** — Conferir o [site publicado](https://43d.github.io/player/) na origem real. Testar links diretos, catálogo, ANN, Jikan, reprodução e persistência da biblioteca.
-- [ ] **67** — Abrir uma instalação do PWA da versão anterior, aplicar a atualização e confirmar a preservação de playlists, fila, preferências e histórico. Testar a reabertura offline.
+- [ ] **66** — Conferir o [site publicado](https://player.43d.dev.br/) na origem real. Testar links diretos, redirecionamento do endereço antigo, catálogo, ANN, Jikan, reprodução e persistência da biblioteca no domínio novo.
+- [ ] **67** — Testar o redirecionamento de uma instalação antiga e a restauração por backup no novo domínio. Verificar a instalação do PWA na raiz, a reabertura offline e a preservação dos dados em atualizações na mesma origem.

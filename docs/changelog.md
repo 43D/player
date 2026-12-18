@@ -1,4 +1,4 @@
-# [Anime Song Player](https://43d.github.io/player/)
+# [Anime Song Player](https://player.43d.dev.br/)
 
 ## Release candidate · 2026-12-18
 
@@ -24,6 +24,7 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 
 ### Data and migration
 
+- The player now runs at [player.43d.dev.br](https://player.43d.dev.br/). GitHub Pages links redirect to the new domain and keep the query string and in-app route. Browser data stays on its original domain. Use a backup to move your library.
 - Import songs and playlists from SuperPlayer in the same browser profile and site origin. The old queue is imported only when the current queue is empty. Legacy preferences are converted automatically. Old play counts are excluded.
 - Export a single playlist, all playlists or a full local backup. Restoring a full backup merges songs, playlists and history, then replaces the queue and settings after confirmation. Audio and video files are excluded.
 

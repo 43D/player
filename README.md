@@ -2,7 +2,7 @@
 
 Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por temporada, monte playlists e acompanhe o que você mais ouviu.
 
-[Abrir o site publicado](https://43d.github.io/player/) · [Novidades](./docs/changelog.md) · [Roadmap da candidata](./docs/ROADMAP-RC.md)
+[Abrir o site publicado](https://player.43d.dev.br/) · [Novidades](./docs/changelog.md) · [Roadmap da candidata](./docs/ROADMAP-RC.md)
 
 > **Candidata à produção em revisão.** O site publicado pode estar em uma versão anterior. Na [execução de 18/12/2026](https://github.com/43D/player/actions/runs/50293187110/job/155128243439), 17 dos 18 testes de interface passaram. O teste de retomada após perda de conexão falhou no Firefox. A publicação no GitHub Pages é manual.
 
@@ -18,6 +18,8 @@ Ouça aberturas, encerramentos e músicas de cena de animes. Descubra faixas por
 A interface está disponível em português brasileiro, inglês e espanhol. Na primeira visita, o player usa as preferências de idioma do navegador.
 
 ## Seus dados e backups
+
+**Mudança de domínio** · Os links antigos redirecionam para [player.43d.dev.br](https://player.43d.dev.br/), mantendo a página selecionada. O navegador armazena os dados de cada origem separadamente. Para trazer sua biblioteca do endereço anterior, restaure no novo domínio um backup exportado na origem antiga.
 
 O player guarda playlists, fila, preferências e histórico neste navegador. **Antes de limpar os dados do site ou trocar de dispositivo**, abra **Configurações → Dados e backups → Backup completo** e guarde o arquivo JSON.
 
@@ -36,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-Abra [localhost:5173/player/](http://localhost:5173/player/) ou a URL indicada pelo Vite. Para testar o modo offline, gere o build com `npm run build` e abra a versão servida por `npm run preview`.
+Abra [localhost:5173/](http://localhost:5173/) ou a URL indicada pelo Vite. Para testar o modo offline, gere o build com `npm run build` e abra a versão servida por `npm run preview`.
 
 ### Verificações
 

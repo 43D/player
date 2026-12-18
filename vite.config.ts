@@ -26,7 +26,7 @@ export default defineConfig({
             },
         }
     ],
-    base: "/player/",
+    base: "/",
     build: {
         rolldownOptions: {
             output: {
@@ -39,7 +39,7 @@ export default defineConfig({
     server: {
         proxy: {
             // Only the public ANN XML endpoint is needed by the development server.
-            "^/player/ann-api\\?": {
+            "^/ann-api\\?": {
                 target: "https://cdn.animenewsnetwork.com",
                 changeOrigin: true,
                 configure(proxy) {
@@ -52,7 +52,7 @@ export default defineConfig({
                         }
                     });
                 },
-                rewrite: path => path.replace(/^\/player\/ann-api/, "/encyclopedia/api.xml"),
+                rewrite: path => path.replace(/^\/ann-api/, "/encyclopedia/api.xml"),
             },
         },
     },

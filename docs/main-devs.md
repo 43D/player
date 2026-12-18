@@ -38,7 +38,7 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 - **Default filters** define os agrupamentos por página, a função no perfil de artista e a ordenação do Recap. **Reset filters** restaura os padrões da refatoração. Anime abre em **Type**, Season em **Anime Name**, Recap em **Most played** e os demais em **All**.
 - A janela **Create playlist** usa o mesmo mecanismo Bootstrap das configurações. O atalho **Create your first playlist** abre o formulário na Home e na página de playlists. Também é possível criar diretamente pelo menu de uma faixa ou usar **Save as playlist** na fila. A ordem da fila é preservada e as faixas ausentes são sinalizadas e excluídas da cópia.
 - O painel de vídeo ocupa a área entre o menu e os controles. Ao fechá-lo, a página volta a permitir rolagem.
-- No desenvolvimento, o [Vite](../vite.config.ts) encaminha as consultas XML da ANN por `/player/ann-api` na mesma origem, inclusive ao acessar o servidor por túnel. O build estático mantém o acesso direto ao CDN. O Discord continua usando a rota própria `/ann`.
+- No desenvolvimento, o [Vite](../vite.config.ts) encaminha as consultas XML da ANN por `/ann-api` na mesma origem, inclusive ao acessar o servidor por túnel. O build estático mantém o acesso direto ao CDN. O Discord continua usando a rota própria `/ann`.
 
 ### Referências da revisão
 
@@ -200,7 +200,7 @@ Os sete itens do [README da main](https://github.com/43D/player/blob/b27a770/REA
 - [x] **Share** compartilha a URL da página. Se o navegador não oferecer a Web Share API, o [serviço de compartilhamento](../src/services/feedback.ts) oferece a cópia do link.
 - [x] O menu dá acesso à [página About](../src/components/about/index.tsx). A busca e o menu móvel fecham ao navegar. Botões de ícone receberam nomes acessíveis.
 - [x] As páginas reutilizam [estados de requisição](../src/components/RequestStatus.tsx), [consultas](../src/services/resources.ts), [cabeçalhos](../src/components/PageHeader.tsx) e o [aviso de partidas ranqueadas](../src/components/RankedAlert.tsx). As rotas de anime, artista, playlists, Recap e Season carregam sob demanda.
-- [x] O [manifesto do PWA](../public/manifest.json) aponta para `/player/img/cover.jpg` com tipo `image/jpeg`. A validação do Edge passou em perfil temporário comum.
+- [x] O [manifesto do PWA](../public/manifest.json) aponta para `/img/cover.jpg` com tipo `image/jpeg`. A validação do Edge passou em perfil temporário comum.
 - [x] Os 55 avisos de lint da revisão inicial foram resolvidos. O build e os testes passaram também em uma instalação limpa.
 
 ## 5. Viabilidade das melhorias no site estático
@@ -220,7 +220,7 @@ A tabela distingue as melhorias implementadas das que ainda dependem de serviço
 | Recap local | Implementado com os registros de reprodução e as músicas salvas no IndexedDB. |
 | Sincronização entre dispositivos ou ranking global | Exige um serviço compartilhado ou API própria. |
 
-Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/anime/1/statistics` em `jikan.lucashdo.com` responderam com HTTP 200 e `Access-Control-Allow-Origin: *`. A galeria retornou 14 registros. A amostra usou apenas o anime de ID MAL 1 e a origem `https://43d.github.io`.
+Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/anime/1/statistics` em `jikan.lucashdo.com` responderam com HTTP 200 e `Access-Control-Allow-Origin: *`. A galeria retornou 14 registros. A amostra usou apenas o anime de ID MAL 1 e a origem anterior do GitHub Pages.
 
 ## Testes de regressão
 
@@ -246,7 +246,7 @@ Também passaram a importação nos três modos, a confirmação da limpeza de d
 
 ## Desenvolvimento local
 
-A revisão usou Node.js 26 e npm. Na raiz do projeto, execute `npm ci` e depois `npm run dev`. O Vite serve o site em `/player/`.
+A revisão usou Node.js 26 e npm. Na raiz do projeto, execute `npm ci` e depois `npm run dev`. O Vite serve o site na raiz `/`.
 
 | Comando | Finalidade |
 |---|---|
@@ -260,6 +260,6 @@ Antes dos testes de navegador, use `npx playwright install firefox` no Windows c
 
 ## Publicação manual
 
-O comando `npm run deploy` dispara `npm run build` pelo `predeploy` e publica `dist/` no GitHub Pages. O Vite já usa a base `/player/` e gera o Service Worker junto com o build. Esse comando fica fora do fluxo de validação e do GitHub Actions.
+O comando `npm run deploy` dispara `npm run build` pelo `predeploy` e publica `dist/` no GitHub Pages. O Vite usa a base `/`, gera o Service Worker e copia o [CNAME](../public/CNAME) para preservar o domínio [player.43d.dev.br](https://player.43d.dev.br/). Esse comando fica fora do fluxo de validação e do GitHub Actions.
 
-[Site publicado](https://43d.github.io/player/) · [Licença CC BY-NC-SA 4.0](../LICENSE)
+[Site publicado](https://player.43d.dev.br/) · [Licença CC BY-NC-SA 4.0](../LICENSE)

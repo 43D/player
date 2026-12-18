@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4189/player/";
+const baseURL = "http://127.0.0.1:4189/";
 
 export default defineConfig({
     testDir: "tests/browser",

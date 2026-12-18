@@ -1,6 +1,6 @@
 import { liveQuery } from "dexie";
 import { recordListen, recordProgress } from "./database/history";
-import { cancelAutomaticDownloads, saveAudio } from "./database/offline";
+import { cancelAutomaticDownloads, downloadError, saveAudio } from "./database/offline";
 import { storageKey } from "./database/storageErrors";
 import { getMessages } from "../i18n/index.ts";
 import { useSyncExternalStore } from "react";
@@ -374,7 +374,7 @@ class Player {
         media.addEventListener("play", startTimeout, options);
         const saveCurrent = () => {
             if (!this.objectUrl && this.state.song && getConfig().offlineMedia) {
-                void saveAudio(this.state.song, "automatic", source.server).catch(() => notify(getMessages().offlineFailed));
+                void saveAudio(this.state.song, "automatic", source.server).catch(error => notify(getMessages()[downloadError(error)]));
             }
         };
         const startHistory = () => {

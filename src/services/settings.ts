@@ -1,3 +1,5 @@
+import { defaultDownloadLimit, validDownloadLimit } from "./database/downloadPolicy.ts";
+
 export type Quality = "AQ" | "MQ" | "HQ";
 export type Server = "ANW" | "ANE" | "EU1";
 
@@ -83,6 +85,7 @@ export interface ConfigData {
     skipMissing: boolean;
     reconnect: boolean;
     offlineMedia: boolean;
+    automaticLimitMiB: number;
     privateListening: boolean;
     autoplay: boolean;
     lastPlayedSongId: number | null;
@@ -142,6 +145,7 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
         skipMissing: now.skipMissing !== false,
         reconnect: now.reconnect === true,
         offlineMedia: now.offlineMedia === true,
+        automaticLimitMiB: validDownloadLimit(now.automaticLimitMiB) ? now.automaticLimitMiB : defaultDownloadLimit,
         privateListening: now.privateListening === true,
         autoplay: now.autoplay === true,
         lastPlayedSongId: Number.isSafeInteger(now.lastPlayedSongId) ? Number(now.lastPlayedSongId) : null,

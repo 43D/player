@@ -119,7 +119,8 @@ export async function restoreArchive(text: string) {
         return result;
     });
     if (archive.settings) {
-        configure({ ...archive.settings, offlineMedia: getConfig().offlineMedia });
+        const { offlineMedia, automaticLimitMiB } = getConfig();
+        configure({ ...archive.settings, offlineMedia, automaticLimitMiB });
         location.reload();
     }
     return result;

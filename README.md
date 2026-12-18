@@ -37,9 +37,16 @@ Em **Configurações → Dados e backups → Revisar armazenamento e faixas**, c
 1. Abra o site enquanto estiver online para instalar a interface. Use o botão **Baixar áudio para ouvir offline** ao lado de uma música, na fila ou na barra de reprodução. Você pode salvar uma faixa sem iniciar a reprodução.
 2. Para salvar automaticamente, ative **Configurações → Salvar áudio automaticamente**. Se já houver uma faixa tocando, o download começa na hora. Guarde apenas conteúdo que você tem permissão para armazenar.
 3. Confira as faixas salvas em **Mídias offline** na navegação principal. Uma marca de verificação indica que a faixa está disponível neste navegador. Mesmo durante a exibição de vídeos, o player baixa apenas o arquivo de áudio separado. Se ele estiver ausente, o botão fica desativado.
-4. Para liberar espaço, escolha **Mídias offline** na limpeza por categoria das configurações. Desativar o salvamento automático interrompe apenas os downloads automáticos em andamento e preserva os anteriores.
+4. Para manter uma faixa baixada automaticamente, toque na nuvem ao lado dela. O player protege a cópia existente sem baixar o áudio de novo.
 
-O limite é de 500 MiB por origem, sujeito ao espaço do navegador. O salvamento pode consumir dados adicionais e depende de o servidor permitir a leitura e o armazenamento da mídia. Uma resposta parcial, bloqueada ou com `no-store` fica de fora. O navegador pode descartar dados locais. Os backups JSON guardam as referências às mídias e não incluem os arquivos de áudio ou vídeo.
+### Espaço para downloads
+
+- **Downloads automáticos** têm limite inicial de **500 MiB**. Em **Configurações**, informe o novo valor em MiB e escolha **Aplicar limite**. Quando uma nova faixa precisa de espaço ou você reduz o limite, o player remove primeiro os downloads automáticos mais antigos. Desativar o salvamento automático interrompe os downloads automáticos em andamento e preserva os anteriores.
+- **Downloads manuais e protegidos** dependem do espaço disponível no navegador. O player não impõe um limite a eles nem os remove na limpeza automática. As faixas salvas antes desta atualização ficam protegidas porque a versão anterior não registrava como tinham sido baixadas.
+- **Mídias offline** e **Configurações** mostram quanto resta do limite automático e, quando o navegador informa a cota, uma estimativa do espaço livre para o site. A cota pode ser diferente do espaço livre no dispositivo. Use a seta circular para atualizar a estimativa.
+- Para liberar espaço em **Configurações → Dados e backups**, selecione **Downloads automáticos** ou **Todos os downloads, incluindo os protegidos** e confirme a exclusão.
+
+O salvamento pode consumir dados adicionais e depende de o servidor permitir a leitura e o armazenamento da mídia. Uma resposta parcial, bloqueada ou com `no-store` fica de fora. O navegador pode descartar dados locais. Os backups JSON guardam as referências às mídias e não incluem os arquivos de áudio ou vídeo.
 
 ## Desenvolvimento local
 

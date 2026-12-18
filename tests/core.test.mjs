@@ -1,4 +1,5 @@
 import { recommend } from "../src/services/recommendations.ts";
+import { evictionPlan, MiB, summarizeDownloads } from "../src/services/database/downloadPolicy.ts";
 import { matchAnime } from "../src/services/infra/Jikan/match.ts";
 import { storageKey } from "../src/services/database/storageErrors.ts";
 import { matches } from "../src/services/filters.ts";
@@ -10,6 +11,25 @@ import { fileName, mediaSources, offlineAudioURL, secondToTimer } from "../src/s
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
 import { recapCSV, previousDates, countPlays, entityRanking, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
 import { filters, languages, readConfig } from "../src/services/settings.ts";
+
+test("the automatic download limit defaults to 500 MiB and persists positive whole MiB", () => {
+    for (const automaticLimitMiB of [null, 0, -5, 1.5, "10", Number.MAX_SAFE_INTEGER]) {
+        assert.equal(readConfig(JSON.stringify({ automaticLimitMiB }), null).automaticLimitMiB, 500);
+    }
+    assert.equal(readConfig('{"automaticLimitMiB":2048}', null).automaticLimitMiB, 2048);
+});
+
+test("automatic limits never count protected downloads and evict oldest audio first", () => {
+    const usage = summarizeDownloads([[900 * MiB, 1], [200 * MiB, 2], [140 * MiB, 3], [80 * MiB, 4]], [4, 2, 3]);
+    assert.equal(usage.manualBytes, 900 * MiB);
+    assert.equal(usage.automaticBytes, 420 * MiB);
+    assert.deepEqual(evictionPlan(usage, 500 * MiB, 80 * MiB), []);
+    assert.deepEqual(evictionPlan(usage, 500 * MiB, 160 * MiB), [4]);
+    assert.deepEqual(evictionPlan(usage, 500 * MiB, 161 * MiB), [4, 2]);
+    assert.deepEqual(evictionPlan(usage, 140 * MiB), [4, 2]);
+    assert.deepEqual(evictionPlan(usage, Infinity, 0, 100 * MiB), [4, 2]);
+    assert.throws(() => evictionPlan(usage, Infinity, 0, 421 * MiB), { name: "QuotaExceededError" });
+});
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
     for (const [server, streaming, host, quality] of [

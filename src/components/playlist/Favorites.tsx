@@ -4,6 +4,7 @@ import { useResource } from "../../services/resources";
 import PageHeader from "../PageHeader";
 import RequestStatus from "../RequestStatus";
 import GroupedSongs from "../card/GroupedSongs";
+import DownloadStorage from "../DownloadStorage";
 
 export default function Favorites({ offline = false }: { offline?: boolean }) {
     const t = useMessages();
@@ -14,6 +15,7 @@ export default function Favorites({ offline = false }: { offline?: boolean }) {
     }, true);
     return <>
         <PageHeader title={offline ? t.downloads : t.favorite} songs={query.data} />
+        {offline && <DownloadStorage />}
         {offline && query.data?.length === 0 && <p>{t.offlineHelp}</p>}
         <RequestStatus query={query} />
         {query.data && <GroupedSongs context="playlist" songList={query.data} />}

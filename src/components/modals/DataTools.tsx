@@ -5,7 +5,7 @@ import { player } from "../../services/player";
 import { readConfig } from "../../services/settings";
 import { explain } from "../../services/database/storageErrors";
 import { exportArchive, restoreArchive } from "../../services/database/archive";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { configure, getConfig, useMessages } from "../../services/preferences";
 import { migrateLegacy } from "../../services/database/transfer";
 
@@ -14,17 +14,9 @@ export default function DataTools() {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("");
 
-    const [size, setSize] = useState<number>();
     const [report, setReport] = useState<Awaited<ReturnType<typeof inspectStorage>>>();
-    const categories = ["downloads", "history", "playlists", "queue", "covers", "searchHistory"] as const;
+    const categories = ["automaticDownloads", "downloads", "history", "playlists", "queue", "covers", "searchHistory"] as const;
     const [category, setCategory] = useState<typeof categories[number]>("covers");
-
-    useEffect(() => {
-        const modal = document.getElementById("configsModal");
-        const estimate = () => navigator.storage?.estimate?.().then(data => setSize(data.usage)).catch(() => setSize(undefined));
-        modal?.addEventListener("shown.bs.modal", estimate);
-        return () => modal?.removeEventListener("shown.bs.modal", estimate);
-    }, []);
 
     function reset() {
         if (!confirm(t.resetPrompt)) return;
@@ -34,8 +26,10 @@ export default function DataTools() {
     }
 
     async function clearCategory() {
-        if (!confirm(t.clearPrompt + " " + (category === "playlists" ? t.listClearHint : t[category]))) return;
+        const label = category === "playlists" ? t.listClearHint : category === "downloads" ? t.allDownloads : t[category];
+        if (!confirm(t.clearPrompt + " " + label)) return;
         switch (category) {
+            case "automaticDownloads": await clearDownloads(true); break;
             case "downloads": await clearDownloads(); break;
             case "covers": await db.thumbnails.clear(); break;
             case "searchHistory": configure({ searches: [] }); break;
@@ -51,8 +45,7 @@ export default function DataTools() {
             case "queue": player.clear(); break;
         }
         setReport(undefined);
-        setMessage(t.saved);
-        setSize((await navigator.storage?.estimate?.())?.usage);
+        setMessage(t.dataCleared);
     }
 
     async function run(action: () => Promise<void>) {
@@ -88,7 +81,6 @@ export default function DataTools() {
             }} />
         </label>
         <small className="text-body-secondary">{t.backupHint}</small>
-        {size !== undefined && <p className="small mt-2">{t.used} · {(size / 1048576).toLocaleString(t.locale, { maximumFractionDigits: 2 })} MB</p>}
         <button className="btn btn-sm btn-outline-secondary d-block my-2" onClick={() => run(async () => setReport(await inspectStorage()))}>{t.inspectStorage}</button>
         {report && <div className="small mb-3">
             <p>{t.estimates}</p>
@@ -111,7 +103,7 @@ export default function DataTools() {
         <div className="d-flex gap-2">
             <select aria-label={t.clearData} className="form-select form-select-sm" value={category}
                 onChange={e => setCategory(e.target.value as typeof category)}>
-                {categories.map(name => <option key={name} value={name}>{t[name]}</option>)}
+                {categories.map(name => <option key={name} value={name}>{name === "downloads" ? t.allDownloads : t[name]}</option>)}
             </select>
             <button className="btn btn-sm btn-outline-danger" onClick={() => run(clearCategory)}>{t.delete}</button>
         </div>

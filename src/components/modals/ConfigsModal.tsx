@@ -1,5 +1,6 @@
 import LayoutSettings from "./LayoutSettings";
 import DataTools from "./DataTools";
+import DownloadStorage from "../DownloadStorage";
 import { useEffect, useState } from "react";
 import { db } from "../../services/database/useDexieDB";
 import { configure, useConfig, useMessages } from "../../services/preferences";
@@ -100,6 +101,7 @@ export default function ConfigsModal() {
                             <input className="form-check-input" type="checkbox" role="switch" id={"switch-" + id} checked={config[key]} onChange={e => configure({ [key]: e.target.checked })} />
                             {title}
                         </label>)}
+                    <DownloadStorage settings />
                     <hr />
                     <div className="d-flex align-items-center justify-content-between mb-2">
                         <h3 className="h6 mb-0">{t.defaults}</h3>

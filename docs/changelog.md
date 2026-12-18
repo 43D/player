@@ -8,7 +8,9 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 
 - Search and select multiple tracks in the queue, review this tab’s listening history, choose how to handle unavailable tracks and set the timer to a track or queue boundary.
 - Open Favorites and Offline media directly from the navigation bar. Organize lists by category, pin them to Home, reorder them manually and preview covers from anime artwork before saving.
-- Download individual tracks for offline listening or enable automatic downloads. Both options save only the separate audio file, even during video playback. The 500 MiB limit, available space and server restrictions apply. Backups exclude media.
+- Download individual tracks for offline listening or enable automatic downloads. Both options save only the separate audio file, even during video playback. Server restrictions apply. Backups exclude media.
+- Set a limit for automatic downloads (500 MiB by default). The player removes the oldest automatic downloads first when space runs low. Manual downloads have no app limit. Tap the cloud icon to protect a track without downloading it again.
+- Check the remaining automatic allowance in Settings and Offline media. Both views also show estimated space available to the site when the browser reports its quota.
 - Review backup conflicts, storage estimates, unused songs and unavailable tracks. Pause history recording or remove a single play.
 - Compare the previous period and ranking changes, view annual highlights and song type or genre statistics, and export the displayed order as CSV.
 - Personalize Discovery locally, hide heard songs, save searches and share filtered links.
@@ -50,7 +52,7 @@ This candidate is under review. GitHub Pages deployment remains manual. See the 
 - Offline retry keeps the selected track. Queue edits, volume and mute synchronize across tabs. Undo restores playback position and state. Playback now saves checkpoints every five seconds.
 - Deduplicate history on restore by track and timestamp, keeping the longest measurement. Daily aggregates avoid reading raw history on playback updates.
 - Refresh incomplete playlists by song ID, report unmatched IDs and cancel pending requests on navigation.
-- Upgrade IndexedDB to version 2, retaining legacy records, and remove the obsolete build path helper.
+- Upgrade IndexedDB to version 3. Existing downloads stay protected because version 2 did not distinguish manual and automatic downloads. Remove the obsolete build path helper.
 
 ### Known issues
 

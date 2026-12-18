@@ -1,15 +1,16 @@
 import { fileName } from "../mediaSources";
 import { getConfig } from "../preferences";
 import { db } from "./useDexieDB";
+import { getDownloads } from "./offline";
 
 const size = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length;
 
 async function inspect() {
     const lists = await db.playlists.toArray();
     const queue = await db.queue.toArray();
-    const media = await db.media.toArray();
+    const media = await getDownloads();
     const linked = new Set([...lists, ...queue].flatMap(list => list.songsCollections));
-    for (const file of media) linked.add(file.annSongId);
+    for (const id of media.sizes.keys()) linked.add(id);
     let history = 0;
     for (const table of [db.listened, db.listenedPlaylist]) {
         let cursor = 0;
@@ -34,7 +35,7 @@ async function inspect() {
     const sizes = {
         songs: size(songs), playlists: size(lists), queue: size(queue), history, recap: size(await db.daily.toArray()),
         settings: size(getConfig()), covers: size(await db.thumbnails.toArray()),
-        downloads: media.reduce((sum, row) => sum + row.size, 0),
+        manualDownloads: media.manualBytes, automaticDownloads: media.automaticBytes,
     };
     return { sizes, failed, orphans };
 }

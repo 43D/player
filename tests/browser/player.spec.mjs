@@ -9,9 +9,8 @@ const songs = ["Moon", "Amber", "Blue"].map((songName, i) => ({
     MQ: null, HQ: null, audio: `track${i + 1}.mp3`,
 }));
 
-// 30 seconds of 8-bit PCM silence. Handle range requests from the media element.
-function audio(route) {
-    const wav = Buffer.alloc(44 + 8000 * 30, 128);
+function silence(seconds) {
+    const wav = Buffer.alloc(44 + 8000 * seconds, 128);
     wav.write("RIFF");
     wav.writeUInt32LE(wav.length - 8, 4);
     wav.write("WAVEfmt ", 8);
@@ -24,6 +23,12 @@ function audio(route) {
     wav.writeUInt16LE(8, 34);
     wav.write("data", 36);
     wav.writeUInt32LE(wav.length - 44, 40);
+    return wav;
+}
+
+// 30 seconds of 8-bit PCM silence. Handle range requests from the media element.
+function audio(route) {
+    const wav = silence(30);
     if (!route.request().headers().range) return route.fulfill({ status: 200, contentType: "audio/wav", body: wav,
         headers: { "Accept-Ranges": "bytes", "Access-Control-Allow-Origin": "*" } });
     const offset = Number(route.request().headers().range?.match(/bytes=(\d+)/)?.[1] ?? 0);
@@ -484,6 +489,163 @@ test("a video response cannot be stored as audio even on an mp3 URL", async ({ p
     await expect(page.getByText(/Could not save this track offline/)).toBeVisible();
     await expect(action).toBeEnabled();
     expect(await records(page, "media")).toHaveLength(0);
+});
+
+async function automaticStorage(page, limit, seconds) {
+    await page.route("**/track*.mp3", route => route.request().resourceType() === "fetch"
+        ? route.fulfill({ contentType: "audio/wav", headers: { "Access-Control-Allow-Origin": "*" }, body: silence(seconds) })
+        : route.fallback());
+    await page.goto("#/search/Example");
+    await button(page, "Settings").click();
+    await expect(page.locator("#automatic-limit")).toHaveValue("500");
+    await page.locator("#automatic-limit").fill(String(limit));
+    await button(page, "Apply limit").click();
+    await expect(button(page, "Apply limit")).toBeDisabled();
+    await page.locator("#switch-offline-media").check();
+    await page.keyboard.press("Escape");
+}
+
+test("automatic storage replaces the oldest track and lets a user protect an audio without re-downloading", async ({ page }) => {
+    await automaticStorage(page, 1, 60);
+    const main = page.locator("main");
+    for (const name of ["Blue", "Moon", "Amber"]) {
+        await button(main, "Play " + name).click();
+        await expect(button(main, "Protect automatic download · " + name)).toBeEnabled();
+    }
+    expect((await records(page, "media")).map(row => row.annSongId)).toEqual([1, 2]);
+    await button(main, "Download audio for offline listening · Blue").click();
+    await expect(button(main, "Available offline · Blue")).toBeDisabled();
+    await page.goto("#/offline");
+    await page.route("**/track*.mp3", route => route.abort());
+    await button(main, "Protect automatic download · Moon").click();
+    await expect(button(main, "Available offline · Moon")).toBeDisabled();
+    await button(page, "Settings").click();
+    await page.getByLabel("Clear data", { exact: true }).selectOption("automaticDownloads");
+    page.once("dialog", dialog => dialog.accept());
+    await button(page.locator("#configsModal"), "Delete").click();
+    await expect.poll(async () => (await records(page, "media")).map(row => [row.annSongId, row.mode]))
+        .toEqual([[1, "manual"], [3, "manual"]]);
+    await page.reload();
+    expect(await page.evaluate(() => JSON.parse(localStorage.configs).automaticLimitMiB)).toBe(1);
+    await expect(page.locator("main .play-now")).toHaveCount(2);
+});
+
+test("reducing the automatic limit prunes only on apply and shows remaining site quota", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator.storage, "estimate", {
+        value: async () => ({ quota: 4 * 1024 ** 3, usage: 1.5 * 1024 ** 3 }),
+    }));
+    await automaticStorage(page, 2, 90);
+    const main = page.locator("main");
+    for (const name of ["Amber", "Moon"]) {
+        await button(main, "Play " + name).click();
+        await expect(button(main, "Protect automatic download · " + name)).toBeEnabled();
+    }
+    await button(page, "Settings").click();
+    const settings = page.locator("#configsModal");
+    await expect(settings.getByText("2.5 GiB")).toBeVisible();
+    await page.locator("#automatic-limit").fill("1");
+    expect(await records(page, "media")).toHaveLength(2);
+    await button(page, "Apply limit").click();
+    await expect.poll(async () => (await records(page, "media")).map(row => row.annSongId)).toEqual([1]);
+    await page.keyboard.press("Escape");
+    await page.goto("#/offline");
+    await expect(main.getByText("2.5 GiB")).toBeVisible();
+    await expect(main.getByText(/Remaining automatic allowance/)).toContainText("KiB");
+});
+
+test("manual downloads can exceed the automatic limit even if storage estimates are denied", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator.storage, "estimate", {
+        value: async () => { throw new DOMException("Denied", "SecurityError"); },
+    }));
+    await automaticStorage(page, 1, 140);
+    await button(page, "Play Moon").click();
+    await expect(page.getByText(/This audio exceeds the automatic limit/)).toBeVisible();
+    expect(await records(page, "media")).toHaveLength(0);
+    await button(page.locator("main"), "Download audio for offline listening · Moon").click();
+    await expect(button(page.locator("main"), "Available offline · Moon")).toBeDisabled();
+    const [saved] = await records(page, "media");
+    expect(saved.mode).toBe("manual");
+    expect(saved.size).toBeGreaterThan(1024 ** 2);
+    await page.goto("#/offline");
+    await expect(page.locator("main").getByText(/browser did not report/)).toBeVisible();
+});
+
+test("a low site quota can free automatic audio for a manual download but never protected audio", async ({ page }) => {
+    await automaticStorage(page, 5, 60);
+    const main = page.locator("main");
+    await button(main, "Play Moon").click();
+    await expect(button(main, "Protect automatic download · Moon")).toBeEnabled();
+    await page.evaluate(() => Object.defineProperty(navigator.storage, "estimate", {
+        configurable: true, value: async () => ({ quota: 1024 ** 2, usage: 1024 ** 2 - 1024 }),
+    }));
+    await button(main, "Download audio for offline listening · Blue").click();
+    await expect(button(main, "Available offline · Blue")).toBeDisabled();
+    await button(main, "Download audio for offline listening · Amber").click();
+    await expect(page.getByText(/Browser storage is full/)).toBeVisible();
+    expect((await records(page, "media")).map(row => [row.annSongId, row.mode])).toEqual([[3, "manual"]]);
+    await page.goto("#/offline");
+    await expect(main.getByText("1 KiB", { exact: true })).toBeVisible();
+    await page.evaluate(() => Object.defineProperty(navigator.storage, "estimate", {
+        value: async () => ({ quota: 1024 ** 2, usage: 0 }),
+    }));
+    await button(main, "Refresh storage estimate").click();
+    await expect(main.getByText("1 MiB", { exact: true })).toBeVisible();
+});
+
+test("a failed write rolls back automatic eviction and leaves manual downloads intact", async ({ page }) => {
+    await automaticStorage(page, 1, 90);
+    const main = page.locator("main");
+    await button(main, "Download audio for offline listening · Blue").click();
+    await expect(button(main, "Available offline · Blue")).toBeDisabled();
+    await button(main, "Play Moon").click();
+    await expect(button(main, "Protect automatic download · Moon")).toBeEnabled();
+    await page.evaluate(() => {
+        const put = IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put = function (value, ...args) {
+            if (this.name === "media" && value.annSongId === 2) {
+                throw new DOMException("Quota exceeded", "QuotaExceededError");
+            }
+            return put.call(this, value, ...args);
+        };
+    });
+    await button(main, "Play Amber").click();
+    await expect(page.getByText(/Browser storage is full/)).toBeVisible();
+    expect((await records(page, "media")).map(row => [row.annSongId, row.mode]))
+        .toEqual([[1, "automatic"], [3, "manual"]]);
+});
+
+test("v2 media with no download origin stays protected after upgrading", async ({ page }) => {
+    await page.goto("/manifest.json");
+    await page.evaluate(track => new Promise((resolve, reject) => {
+        const open = indexedDB.open("ASP", 20);
+        open.onerror = () => reject(open.error);
+        open.onupgradeneeded = () => {
+            const db = open.result;
+            db.createObjectStore("songs", { keyPath: "annSongId" }).add(track);
+            const legacy = db.createObjectStore("songsData", { keyPath: "annSongId" });
+            for (const key of ["audio", "HQ", "MQ"]) legacy.createIndex(key, key);
+            for (const name of ["playlists", "queue", "listened", "listenedPlaylist"]) {
+                const table = db.createObjectStore(name, { keyPath: "id", autoIncrement: true });
+                if (name.startsWith("listened")) for (const key of ["date", "id_rel"]) table.createIndex(key, key);
+            }
+            db.createObjectStore("thumbnails", { keyPath: "annId" });
+            db.createObjectStore("daily", { keyPath: "day" });
+            const blob = new Blob([new Uint8Array(2 * 1024 ** 2)], { type: "audio/mpeg" });
+            db.createObjectStore("media", { keyPath: "annSongId" }).add({
+                annSongId: track.annSongId, size: blob.size, blob, video: false, url: "https://example.org/old.mp3",
+            });
+        };
+        open.onsuccess = () => { open.result.close(); resolve(); };
+    }), songs[0]);
+    await page.goto("/#/offline");
+    await expect(page.locator("main").getByText("Manual and protected downloads · 2 MiB")).toBeVisible();
+    await button(page, "Settings").click();
+    await page.locator("#automatic-limit").fill("1");
+    await button(page, "Apply limit").click();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.configs).automaticLimitMiB)).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(button(page.locator("main"), "Available offline · Moon")).toBeDisabled();
+    expect((await records(page, "media"))[0].size).toBe(2 * 1024 ** 2);
 });
 
 test("upgrade a v1 copy without losing songs, legacy data, favorites, queue or plays", async ({ page }) => {

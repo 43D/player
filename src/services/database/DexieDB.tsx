@@ -41,7 +41,16 @@ export type Daily = {
     hours: number[];
     songs: Record<number, { count: number; last: string; measured: number; estimated: number }>;
 };
-export type CachedMedia = { annSongId: number; blob: Blob; size: number; url: string; video: boolean };
+export type CachedMedia = {
+    annSongId: number;
+    blob: Blob;
+    size: number;
+    url: string;
+    video: boolean;
+    // v2 did not distinguish automatic and manual downloads. Keep those files protected.
+    mode?: "automatic" | "manual";
+    savedAt?: number;
+};
 
 export class ASPDatabase extends Dexie {
     daily!: Table<Daily, string>;
@@ -71,6 +80,8 @@ export class ASPDatabase extends Dexie {
             songs: "annSongId", playlists: "++id", queue: "++id", thumbnails: "annId",
             daily: "day", media: "annSongId",
         });
+        // Read sizes and eviction order without loading any audio blobs into the UI.
+        this.version(3).stores({ media: "annSongId,[size+annSongId],[mode+savedAt]" });
         this.playlists.hook("creating", (_, list) => {
             list.createdAt ??= new Date().toISOString();
             list.updatedAt ??= list.createdAt;

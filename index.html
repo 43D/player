@@ -3,35 +3,40 @@
 
 <head>
     <meta charset="UTF-8">
+    <script>
+        if (location.hostname.endsWith(".github.io")) {
+            location.replace("https://player.43d.dev.br/" + location.search + location.hash);
+        }
+    </script>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title id="title-head">Anime Song Player</title>
-    <link rel="manifest" href="./manifest.json">
-    <link rel="shortcut icon" href="./logo.png" type="image/png">
+    <link rel="canonical" href="https://player.43d.dev.br/">
+    <link rel="manifest" href="/manifest.json">
+    <link rel="icon" href="/logo.png" type="image/png">
     <meta name="keywords" content="Anime, Anime Music, Anime Openings, Anime Endings, Insert Songs, Música de Anime, Aberturas de Anime, Encerramentos de Anime, Música de Inserção">
     <meta name="application-name" content="Anime Song Player">
     <meta name="author" content="Allan Felipe">
     <meta name="description" content="Anime Song Player - Listen to the openings, endings, and insert songs from your favorite anime.">
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://43d.github.io/player/">
+    <meta property="og:url" content="https://player.43d.dev.br/">
     <meta property="og:title" content="Anime Song Player">
     <meta property="og:description" content="Anime Song Player - Listen to the openings, endings, and insert songs from your favorite anime.">
-    <meta property="og:image" content="./img/cover.jpg">
+    <meta property="og:image" content="https://player.43d.dev.br/img/cover.jpg">
     <!-- Twitter -->
     <meta property="twitter:card" content="summary">
-    <meta property="twitter:url" content="https://43d.github.io/player/">
+    <meta property="twitter:url" content="https://player.43d.dev.br/">
     <meta property="twitter:title" content="Anime Song Player">
     <meta property="twitter:description" content="Anime Song Player - Listen to the openings, endings, and insert songs from your favorite anime.">
-    <meta property="twitter:image" content="./img/cover.jpg">
+    <meta property="twitter:image" content="https://player.43d.dev.br/img/cover.jpg">
     <meta name="theme-color" content="#4a4c4f" />
-    <link rel="apple-touch-icon" href="./img/icons-512.png">
-    <link rel="shortcut icon" href="./img/icons-512.png" type="image/png">
-    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' https://www.youtube.com https://cdn.jsdelivr.net https://43d.github.io;">
-  <script type="module" crossorigin src="/player/assets/index-DB_8ImGd.js"></script>
-  <link rel="modulepreload" crossorigin href="/player/assets/translations-BRIhoQ3s.js">
-  <link rel="modulepreload" crossorigin href="/player/assets/PageHeader-CtCB2MVN.js">
-  <link rel="stylesheet" crossorigin href="/player/assets/index-BYJA46Q_.css">
+    <link rel="apple-touch-icon" href="/img/icons-512.png">
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' https://www.youtube.com https://cdn.jsdelivr.net https://player.43d.dev.br;">
+  <script type="module" crossorigin src="/assets/index-BpcH68O5.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/translations-BRIhoQ3s.js">
+  <link rel="modulepreload" crossorigin href="/assets/PageHeader-DP2-YGhy.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-KhR73D3b.css">
 </head>
 
 <body>

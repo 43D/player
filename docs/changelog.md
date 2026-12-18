@@ -10,7 +10,6 @@
 * Expand search, group actions, artist credits, anime profiles and season navigation.
 * Customize the Home layout, keyboard shortcuts and language detection.
 * Cache the app for offline browsing, show updates, virtualize long lists and run browser tests in CI.
-
 * Detect the browser language on first use. Switch between English, Brazilian Portuguese and Spanish in Settings without interrupting playback.
 * Add any queued track to a new or existing playlist. Label the back button “Close queue” to distinguish it from “Clear queue”.
 * Keep Share visible and disabled while the season selection is pending or invalid.
@@ -25,7 +24,10 @@
 * Create playlists directly from a Recap, the queue or a song. Use Bootstrap for playlist dialogs.
 * Add six accent colors and per-page filter defaults. Distinguish tabs, filters and actions.
 * Debounce season changes, fit video between the toolbars and proxy ANN XML through Vite during development.
-* Keep database migration and publication on hold during testing.
+* Keep Home sections evenly spaced in any order and label the annual ranking as personal.
+* Keep playback buttons round on mobile, align song actions and display the volume percentage on a single line.
+* Distinguish the song title from the artist and let users choose when to show the anime title in the player.
+* Restore manual GitHub Pages deployment and move project documentation to `docs/`.
 
 ## (13/01/2025)
 * Update links AMQ

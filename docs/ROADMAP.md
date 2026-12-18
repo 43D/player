@@ -6,6 +6,16 @@ Este plano reúne **92 itens**, entre correções, avaliações e melhorias opci
 
 **Revisão de 18/12/2026** · 92 de 92 tarefas numeradas concluídas e 11 de 16 [validações](#validações) executadas. Restam cinco verificações em dispositivos físicos ou no Discord.
 
+## Ajustes complementares de 18/12/2026
+
+- [x] Manter 24 px entre as seções da Home em qualquer ordem, inclusive com playlists acima de Descobertas.
+- [x] Preservar os controles circulares, alinhar os ícones das ações da faixa e manter o volume em uma linha.
+- [x] Identificar as dez músicas mais ouvidas como um resumo pessoal do ano nos três idiomas.
+- [x] Diferenciar o título da música e os créditos do artista na barra de reprodução.
+- [x] Tornar a exibição do anime configurável e ocultá-lo por padrão em telas pequenas.
+- [x] Restaurar o deploy manual do GitHub Pages. Nenhuma publicação foi executada.
+- [x] Reunir a documentação em `docs/` e atualizar o índice no README.
+
 ## Ordem de execução
 
 Comece pelas dez etapas abaixo. Marque cada item na lista detalhada depois de verificar o resultado. Em seguida, percorra os itens ainda abertos em ordem numérica. Se uma tarefa depender de uma API ou de um dispositivo indisponível, registre o impedimento e avance para a próxima tarefa independente.
@@ -25,17 +35,17 @@ Comece pelas dez etapas abaixo. Marque cada item na lista detalhada depois de ve
 
 ## Dados e confiabilidade
 
-- [x] **1 · Alta** — Alinhar as validações de [exportação](./src/services/database/playlists.ts) e [importação](./src/services/database/backup.ts). No Edge, uma faixa sem áudio, MQ ou HQ gerou um backup que o próprio site recusou. Testar a ida e a volta de uma playlist válida e avisar sobre faixas incompatíveis antes de exportar.
-- [x] **2 · Alta** — Avaliar a migração de músicas e playlists do `SuperPlayer` v10 para o [ASP v1](./src/services/database/DexieDB.tsx). Testar com uma cópia do banco antigo, conferir `annSongId`, ordem e conflitos com dados atuais. Implementar a migração se for viável.
+- [x] **1 · Alta** — Alinhar as validações de [exportação](../src/services/database/playlists.ts) e [importação](../src/services/database/backup.ts). No Edge, uma faixa sem áudio, MQ ou HQ gerou um backup que o próprio site recusou. Testar a ida e a volta de uma playlist válida e avisar sobre faixas incompatíveis antes de exportar.
+- [x] **2 · Alta** — Avaliar a migração de músicas e playlists do `SuperPlayer` v10 para o [ASP v1](../src/services/database/DexieDB.tsx). Testar com uma cópia do banco antigo, conferir `annSongId`, ordem e conflitos com dados atuais. Implementar a migração se for viável.
 - [x] **3 · Alta** — Se as músicas antigas puderem ser recuperadas, converter a fila do `localStorage` para o IndexedDB e conferir a sequência e a faixa selecionada.
-- [x] **4 · Alta** — Validar o acesso à Anime News Network na origem de produção e tratar bloqueios de CORS. O [proxy do Vite](./vite.config.ts) atende ao desenvolvimento. O build estático acessa o CDN diretamente.
+- [x] **4 · Alta** — Validar o acesso à Anime News Network na origem de produção e tratar bloqueios de CORS. O [proxy do Vite](../vite.config.ts) atende ao desenvolvimento. O build estático acessa o CDN diretamente.
 - [x] **5 · Alta** — Orientar o usuário quando o IndexedDB estiver indisponível ou o espaço de armazenamento acabar.
 - [x] **6 · Média** — Cancelar requisições obsoletas ao trocar a página ou a consulta, evitando processamento e gravações desnecessárias.
 - [x] **7 · Baixa** — Atualizar o ano do Top 10 da Home quando o site permanecer aberto na virada do ano. Preservar períodos escolhidos manualmente no Recap.
 
 ## Compatibilidade com a main
 
-- [x] **8 · A avaliar** — Consultar as quatro estações de um ano na [Season](./src/components/Season/index.tsx), respeitar os limites da API e eliminar duplicatas por ID.
+- [x] **8 · A avaliar** — Consultar as quatro estações de um ano na [Season](../src/components/Season/index.tsx), respeitar os limites da API e eliminar duplicatas por ID.
 - [x] **12 · A avaliar** — Recuperar a busca no MyAnimeList por nome e ano quando a resposta do catálogo não trouxer o ID MAL.
 - [x] **13 · A avaliar** — Validar os candidatos do item 12 por títulos, sinônimos e ano antes de associar as informações ao perfil. Evitar associações ambíguas.
 
@@ -74,7 +84,7 @@ Comece pelas dez etapas abaixo. Marque cada item na lista detalhada depois de ve
 
 ## Recap e histórico
 
-O [Recap](./src/services/recap.ts) conta uma reprodução quando a mídia começa a tocar, sem tempo mínimo. Pausas e saltos não somam tempo. Para registros anteriores sem tempo medido, o resumo identifica as estimativas feitas com a duração da faixa. Cada participante identificado recebe uma reprodução nos rankings de colaborações.
+O [Recap](../src/services/recap.ts) conta uma reprodução quando a mídia começa a tocar, sem tempo mínimo. Pausas e saltos não somam tempo. Para registros anteriores sem tempo medido, o resumo identifica as estimativas feitas com a duração da faixa. Cada participante identificado recebe uma reprodução nos rankings de colaborações.
 
 - [x] **42 · Alta** — Registrar o tempo efetivamente ouvido em cada reprodução, descontando pausas e saltos. Distinguir os registros medidos das estimativas anteriores.
 - [x] **43 · Média** — Definir se uma reprodução precisa de um tempo mínimo para entrar na contagem e aplicar a regra escolhida.
@@ -102,7 +112,7 @@ O [Recap](./src/services/recap.ts) conta uma reprodução quando a mídia começ
 - [x] **63 · Alta** — Reproduzir ou criar uma playlist a partir de um grupo de resultados, preservando a ordem exibida.
 - [x] **64 · Média** — Adicionar **Reproduzir tudo** à busca e à Season, respeitando os filtros ativos.
 - [x] **65 · Alta** — Criar playlists diretamente dos resultados filtrados de busca e da Season.
-- [x] **66 · Média** — Exibir a galeria de imagens do anime pelo [cliente Jikan](./src/services/infra/Jikan/JikanApi.tsx).
+- [x] **66 · Média** — Exibir a galeria de imagens do anime pelo [cliente Jikan](../src/services/infra/Jikan/JikanApi.tsx).
 - [x] **67 · Média** — Exibir estatísticas públicas do anime pelo Jikan. Nas duas telas, tratar ausência de ID MAL, falhas e limites de consultas.
 - [x] **68 · Baixa** — Exibir links para AniList, AniDB e Kitsu quando houver IDs disponíveis.
 - [x] **69 · Baixa** — Ampliar os perfis de artistas com informações disponíveis nas APIs.
@@ -171,7 +181,7 @@ Para alterações de código, use `npm test`, `npm run lint` e `npm run build`. 
 - **Cache** · A busca e a Season reutilizam até 16 resultados recentes por cinco minutos. Capas remotas expiram em 30 dias. A primeira gravação de capa da sessão remove as vencidas e repete a limpeza após 24 horas se houver nova gravação. Também é possível limpar o cache nas configurações. Capas escolhidas para playlists ficam fora dessa limpeza.
 - **PWA** · Instalação e abertura verificadas no Chromium do Ubuntu em perfil temporário, inclusive com a preferência de janela independente. O build reabriu offline com playlists e histórico locais. O teste de atualização detectou uma nova versão. Os arquivos de áudio e vídeo continuam dependendo da rede.
 - **Segundo plano** · Em uma janela do Chromium no Ubuntu, outra aba permaneceu em primeiro plano por 5 minutos e 10 segundos. Com a aba do player oculta e áudio de teste, dez faixas de 30 segundos terminaram e a 11ª iniciou. Cada faixa concluída registrou 30 segundos. A tela bloqueada e o comportamento em celulares continuam pendentes.
-- **Automação** · Os 31 testes de lógica, o lint e o build passaram. Os sete cenários de navegador passaram nas duas combinações por sistema, totalizando 14 execuções em cada um. Windows com Edge e Firefox e Ubuntu em WSL com Chromium e Firefox. Os [cenários Playwright](./tests/browser/player.spec.mjs) exercitam playlists, sincronização entre abas, Season, fila, Recap, backups, migração e recuperação de rede. O [GitHub Actions](./.github/workflows/checks.yml) foi configurado sem etapa de publicação. A execução no GitHub depende do envio ao repositório.
+- **Automação** · Os 32 testes de lógica, o lint e o build passaram no Windows e no Ubuntu. Os nove cenários de navegador passaram em 18 execuções por sistema, com Edge e Firefox no Windows e Chromium e Firefox no Ubuntu em WSL. Os [cenários Playwright](../tests/browser/player.spec.mjs) exercitam playlists, sincronização entre abas, Season, fila, Recap, backups, migração e recuperação de rede. O [GitHub Actions](../.github/workflows/checks.yml) foi configurado sem etapa de publicação. A execução no GitHub depende do envio ao repositório.
 
 As validações físicas exigem celulares e fones disponíveis para teste. A execução dentro do Discord requer o ambiente real da atividade. Emulação de tela e respostas simuladas de API não substituem essas verificações.
 
@@ -194,4 +204,4 @@ Avaliar caso a caso, mantendo o site estático. Estas possibilidades ficam separ
 
 As [decisões de escopo](./main-devs.md#decisões-de-escopo) continuam válidas. A recuperação do histórico da versão antiga foi dispensada. As preferências antigas já são convertidas. Os catálogos retirados, anúncios temporários e arquivos JSON locais de temporadas permanecem fora do plano.
 
-As cinco etapas da refatoração, os sete itens do README original, o Recap com Top 10 anual e a interface em três idiomas já estão implementados. A publicação continua suspensa durante a revisão.
+As cinco etapas da refatoração, os sete itens do README original, o Recap com Top 10 anual e a interface em três idiomas já estão implementados. O deploy permanece manual e separado dos testes.

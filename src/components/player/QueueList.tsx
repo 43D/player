@@ -1,5 +1,8 @@
-import { useMessages } from "../../services/preferences";
-import { useState } from "react";
+import Windowed from "../Windowed";
+import { secondToTimer } from "../../services/mediaSources";
+import MoveTrack from "../card/MoveTrack";
+import { useConfig, useMessages } from "../../services/preferences";
+import { useState, useEffect } from "react";
 import type { JsonSong } from "../../services/infra/AniSong/iAniSongApi";
 import PlaylistAddModal from "../modals/PlaylistAddModal";
 import { Link } from "react-router-dom";
@@ -11,10 +14,19 @@ import RequestStatus from "../RequestStatus";
 
 export default function QueueList({ close }: { close: () => void }) {
     const t = useMessages();
+    const { japaneseTitles } = useConfig();
     const [adding, setAdding] = useState<JsonSong>();
-    const { ids, current, paused } = usePlayback();
-    const query = useResource(ids, () => library.getSongsByIds([...ids]));
+    const { ids, current, paused, time, canUndo } = usePlayback();
+    const query = useResource([...ids].sort((a, b) => a - b).join(","), () => library.getSongsByIds([...ids]));
     const songs = new Map(query.data?.map(song => [song.annSongId, song]));
+
+    const durations = ids.map(id => songs.get(id)?.songLength || 0);
+    const sum = (times: number[]) => times.reduce((total, length) => total + length, 0);
+    const position = current ? ids.indexOf(current) : 0;
+    const ready = !!query.data;
+    useEffect(() => {
+        if (ready) document.querySelector("ol .current-track")?.scrollIntoView({ block: "nearest" });
+    }, [ready]);
 
     return <section className="container py-3">
         <div className="d-flex align-items-center mb-3 gap-2 flex-wrap">
@@ -22,19 +34,25 @@ export default function QueueList({ close }: { close: () => void }) {
                 <i aria-hidden="true" className="bi bi-arrow-left me-1" />{t.closeQueue}
             </button>
             <h2 className="h4 m-0 me-auto">{t.queue} · {ids.length}</h2>
+            {canUndo && <button className="btn btn-sm btn-outline-secondary" onClick={() => player.undo()}>{t.undo}</button>}
             <CreatePlaylistButton source={{ title: t.myQueue, ids: ids.filter(id => songs.has(id)) }} label={t.saveQueue} />
             <button className="btn btn-sm btn-outline-secondary" disabled={ids.length < 2} onClick={() => player.shuffle()}>{t.shuffle}</button>
             <button className="btn btn-sm btn-outline-danger" disabled={!ids.length} onClick={() => player.clear()}>{t.clearQueue}</button>
         </div>
+        {ready && !!ids.length && <p className="small text-body-secondary">{t.total} · {secondToTimer(sum(durations))}
+            {" · "}{t.timeLeft} · {secondToTimer(sum(durations.slice(position)) - time)}</p>}
         {!ids.length ? <p className="text-body-secondary">{t.emptyQueue}</p> :
             <RequestStatus query={query} />}
         {query.data && songs.size < ids.length && <p className="small text-body-secondary">{t.excludeQueue}</p>}
-        {query.data && <ol className="list-group">
-            {ids.map((id, index) => {
+        {query.data && <Windowed count={ids.length} height={63} pinned={position}>{(start, end) =>
+            <ol className="list-group" start={start + 1}>
+            {ids.slice(start, end).map((id, offset) => {
+                const index = start + offset;
                 const song = songs.get(id);
                 const selected = current === id;
-                return <li key={id} aria-current={selected ? "true" : undefined}
+                return <li key={id} data-track={id} aria-current={selected ? "true" : undefined}
                     className={`list-group-item d-flex align-items-center gap-1 gap-md-3 px-2 px-md-3 ${selected ? "current-track" : ""}`}>
+                    {ids.length > 1 && <MoveTrack id={id} move={(from, to) => player.move(from, to)} />}
                     <button className="btn p-1" disabled={!song}
                         aria-label={song ? (selected && !paused ? t.pause : t.play) + " " + song.songName : t.unavailable}
                         onClick={() => selected ? player.toggle() : player.select(id)}>
@@ -42,7 +60,9 @@ export default function QueueList({ close }: { close: () => void }) {
                     </button>
                     <div className="flex-grow-1 text-truncate">
                         {index + 1}. {song?.songName ?? t.unavailable}
-                        {song && <div className="small text-truncate">{song.songArtist} · <Link className="link-body-emphasis" to={"/anime/" + song.annId}>{song.animeENName || song.animeJPName}</Link></div>}
+                        {song && <div className="small text-truncate">{durations[index] ? secondToTimer(durations[index]) : "–"} · {song.artists[0]
+                            ? <Link className="link-body-emphasis" to={"/artist/" + song.artists[0].id}>{song.songArtist}</Link>
+                            : song.songArtist} · <Link className="link-body-emphasis" to={"/anime/" + song.annId}>{(japaneseTitles && song.animeJPName) || song.animeENName || song.animeJPName}</Link></div>}
                     </div>
                     <button className="btn btn-sm flex-shrink-0" disabled={!song} title={t.addPlaylist} aria-label={t.addPlaylist}
                         onClick={() => setAdding(song)}><i aria-hidden="true" className="bi bi-plus-circle" />
@@ -52,7 +72,7 @@ export default function QueueList({ close }: { close: () => void }) {
                     <button className="btn btn-sm" aria-label={t.removeQueue} title={t.removeQueue} onClick={() => player.remove(id)}><i className="bi bi-x-lg" /></button>
                 </li>;
             })}
-        </ol>}
+        </ol>}</Windowed>}
         {adding && <PlaylistAddModal song={adding} close={() => setAdding(undefined)} />}
     </section>;
 }

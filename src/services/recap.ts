@@ -3,7 +3,7 @@ import type { JsonSong } from "./infra/AniSong/iAniSongApi";
 import type { Filters } from "./settings";
 
 export const seasons = ["Winter", "Spring", "Summer", "Fall"] as const;
-export const periods = ["Year", ...seasons, "Custom"] as const;
+export const periods = ["Year", ...seasons, "Month", "Week", "Lifetime", "Custom"] as const;
 export type Period = typeof periods[number];
 
 export function localDay(date: Date) {
@@ -21,7 +21,20 @@ function parseDay(value: string) {
 // User input is inclusive in local calendar days. IndexedDB stores UTC timestamps.
 export function recapRange(period: Period, year: number, from = "", to = "", locale = "en") {
     let start: Date, until: Date, label: string;
-    if (period === "Custom") {
+    if (period === "Lifetime") {
+        start = new Date(1900, 0, 1);
+        until = new Date(9999, 0, 1);
+        label = "";
+    } else if (period === "Month" || period === "Week") {
+        const date = parseDay(period === "Month" ? from + "-01" : from);
+        if (!date) return;
+        start = date;
+        if (period === "Week") start.setDate(start.getDate() - (start.getDay() + 6) % 7);
+        until = new Date(start);
+        if (period === "Month") until.setMonth(start.getMonth() + 1);
+        else until.setDate(start.getDate() + 7);
+        label = period === "Month" ? from : localDay(start);
+    } else if (period === "Custom") {
         const first = parseDay(from);
         const last = parseDay(to);
         if (!first || !last || first > last) return;
@@ -41,24 +54,24 @@ export function recapRange(period: Period, year: number, from = "", to = "", loc
 }
 
 export function countPlays(events: ListenedType[]) {
-    const totals = new Map<number, { count: number; last: string }>();
+    const totals = new Map<number, { count: number; last: string; measured: number; estimated: number }>();
     for (const event of events) {
-        const current = totals.get(event.id_rel);
-        if (!current) totals.set(event.id_rel, { count: 1, last: event.date });
-        else {
-            current.count++;
-            if (event.date > current.last) current.last = event.date;
-        }
+        const current = totals.get(event.id_rel) ?? { count: 0, last: event.date, measured: 0, estimated: 0 };
+        current.count++;
+        if (event.date > current.last) current.last = event.date;
+        if (event.seconds == null) current.estimated++;
+        else current.measured += event.seconds;
+        totals.set(event.id_rel, current);
     }
     return totals;
 }
 
-export function recapRows(songs: JsonSong[], totals: ReturnType<typeof countPlays>) {
+export function recapRows(songs: JsonSong[], totals: ReturnType<typeof countPlays>, japanese = false) {
     return songs.map(song => {
-        const { count, last } = totals.get(song.annSongId)!;
+        const { count, last, measured, estimated } = totals.get(song.annSongId)!;
         const duration = song.songLength > 0 ? song.songLength : 0;
-        const anime = song.animeENName || song.animeJPName || "";
-        return { song, anime, count, last, duration, seconds: count * duration };
+        const anime = (japanese && song.animeJPName) || song.animeENName || song.animeJPName || "";
+        return { song, anime, count, last, duration, estimated, seconds: measured + estimated * duration };
     });
 }
 
@@ -123,7 +136,17 @@ export function sortRecap(rows: Row[], order: Order, reversed = false, locale = 
 }
 
 export function topTen(rows: Row[], locale = "en") {
-    return sortRecap(rows, "Most played", false, locale).slice(0, 10);
+    const { compare } = new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
+    const top: Row[] = [];
+    for (const row of rows) {
+        if (top.length === 10 && row.count < top[9].count) continue;
+        const index = top.findIndex(other => (other.count - row.count || compare(row.song.songName, other.song.songName)
+            || row.song.annSongId - other.song.annSongId) < 0);
+        if (index >= 0) top.splice(index, 0, row);
+        else top.push(row);
+        if (top.length > 10) top.pop();
+    }
+    return top;
 }
 
 export function formatTime(seconds: number) {
@@ -131,4 +154,20 @@ export function formatTime(seconds: number) {
     const m = Math.floor(seconds / 60) % 60;
     const s = Math.floor(seconds % 60);
     return h ? h + "h " + m + "m" : m ? m + "m " + s + "s" : s + "s";
+}
+
+export function entityRanking(rows: Row[], kind: "Artist" | "Composer" | "Anime") {
+    const totals = new Map<string, { name: string; count: number }>();
+    for (const row of rows) {
+        const { song, count, anime } = row;
+        const people = kind === "Artist" ? song.artists : song.composers;
+        const credits = kind === "Anime" ? [[String(song.annId), anime] as const] :
+            people?.length ? people.map(person => [String(person.id), person.names[0]] as const) :
+                [[heading(row, kind).key, heading(row, kind).label] as const];
+        for (const [id, name] of new Map(credits)) {
+            if (!name) continue;
+            totals.set(id, { name, count: (totals.get(id)?.count ?? 0) + count });
+        }
+    }
+    return [...totals.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 }

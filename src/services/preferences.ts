@@ -1,3 +1,4 @@
+import { storageKey } from "./database/storageErrors";
 import { getMessages, setLanguage } from "../i18n";
 import { useState, useSyncExternalStore } from "react";
 import { readConfig, type ConfigData, type Filters } from "./settings";
@@ -22,17 +23,31 @@ function applyTheme() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#212529" : "#ffffff");
 }
 
-export function configure(changes: Partial<ConfigData>) {
-    config = { ...config, ...changes };
-    try {
-        localStorage.setItem("configs", JSON.stringify(config));
-    } catch {
-        // Storage may be disabled or full. Keep settings for the current session.
-    }
+function applyConfig() {
     setLanguage(config.language);
     document.documentElement.lang = getMessages().locale;
     applyTheme();
     listeners.forEach(listener => listener());
+}
+
+function syncConfig(event: StorageEvent) {
+    if (event.key !== "configs" || event.storageArea !== localStorage) return;
+    config = initialConfig();
+    applyConfig();
+}
+
+export function configure(changes: Partial<ConfigData>) {
+    const next = { ...config, ...changes };
+    const serialized = JSON.stringify(next);
+    if (Object.keys(changes).length && JSON.stringify(config) === serialized) return;
+    config = next;
+    try {
+        if (localStorage.getItem("configs") !== serialized) localStorage.setItem("configs", serialized);
+    } catch (error) {
+        const key = storageKey(error) ?? "storageBlocked";
+        window.dispatchEvent(new CustomEvent("playerNotice", { detail: getMessages()[key] }));
+    }
+    applyConfig();
 }
 
 function subscribe(listener: () => void) {
@@ -54,4 +69,8 @@ export function usePageFilter<K extends keyof Filters>(page: K) {
 
 configure({});
 systemTheme.addEventListener("change", applyTheme);
-if (import.meta.hot) import.meta.hot.dispose(() => systemTheme.removeEventListener("change", applyTheme));
+window.addEventListener("storage", syncConfig);
+if (import.meta.hot) import.meta.hot.dispose(() => {
+    systemTheme.removeEventListener("change", applyTheme);
+    window.removeEventListener("storage", syncConfig);
+});

@@ -3,7 +3,7 @@ import type { AnimeAnnDataType, iAnnApi } from "./iAnnApi";
 
 const pending = new Map<number, Promise<AnimeAnnDataType>>();
 
-export const AnnApi = (): iAnnApi => {
+export const AnnApi = (signal?: AbortSignal): iAnnApi => {
     const getHost = () => {
         if (window.location.hostname.includes("discordsays.com"))
             return 'https://' + window.location.hostname + "/ann";
@@ -101,7 +101,7 @@ export const AnnApi = (): iAnnApi => {
         const url = getHost() + "?" + params;
         let response: Response;
         try {
-            response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+            response = await fetch(url, { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000) });
         } catch {
             throw new RequestError("annNetwork");
         }
@@ -127,6 +127,7 @@ export const AnnApi = (): iAnnApi => {
     return {
         getRelatedTitles,
         getAnimeData(id) {
+            if (signal) return request([id], "anime").then(convertXmlToJson);
             const cached = pending.get(id);
             if (cached) return cached;
             const result = request([id], "anime").then(convertXmlToJson).finally(() => pending.delete(id));

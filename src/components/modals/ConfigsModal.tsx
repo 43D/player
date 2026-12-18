@@ -1,9 +1,11 @@
+import LayoutSettings from "./LayoutSettings";
+import DataTools from "./DataTools";
 import { useEffect, useState } from "react";
 import { db } from "../../services/database/useDexieDB";
 import { configure, useConfig, useMessages } from "../../services/preferences";
 import { player } from "../../services/player";
 import { catalog } from "../../i18n";
-import { languages, accents, defaults, filters, type Filters, type ConfigData } from "../../services/settings";
+import { detectLanguage, languages, accents, defaults, filters, type Filters, type ConfigData } from "../../services/settings";
 
 interface InstallPrompt extends Event {
     prompt: () => Promise<void>;
@@ -58,8 +60,10 @@ export default function ConfigsModal() {
                         </select>
                     </label>
                     <label className="w-100 mb-3" htmlFor="language">{t.language}
-                        <select id="language" className="form-select" value={config.language}
-                            onChange={e => configure({ language: e.target.value as ConfigData["language"] })}>
+                        <select id="language" className="form-select" value={config.automaticLanguage ? "auto" : config.language}
+                            onChange={e => configure({ language: e.target.value === "auto" ? detectLanguage(navigator.languages)
+                                : e.target.value as ConfigData["language"], automaticLanguage: e.target.value === "auto" })}>
+                            <option value="auto">{t.automatic}</option>
                             {languages.map(code => <option key={code} value={code} lang={catalog[code].locale}>
                                 {catalog[code].languageName}
                             </option>)}
@@ -77,7 +81,6 @@ export default function ConfigsModal() {
                         </div>
                     </fieldset>
                     {([
-                        ["disableDiscovery", "disabled-discovery", t.hideDiscovery],
                         ["disableTitles", "disabled-titles", t.hideTitles],
                         ["autoplay", "autoplay", t.autoplay],
                     ] as const).map(([key, id, title]) =>
@@ -100,8 +103,10 @@ export default function ConfigsModal() {
                             </label>)}
                     </div>
                     <hr />
+                    <LayoutSettings />
+                    <DataTools />
                     <p className="small">{t.musicData} <a href="https://anisongdb.com/" target="_blank" rel="noreferrer">AniSong Database</a>.</p>
-                    <button className="btn btn-sm btn-outline-danger" onClick={clear}>{t.clearData}</button>
+                    <button className="btn btn-sm btn-outline-danger" onClick={clear}>{t.clearAll}</button>
                 </div>
             </div>
         </div>

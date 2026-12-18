@@ -1,7 +1,8 @@
+import { matchAnime } from "./match";
 import { RequestError } from "../RequestError";
 import type { iJikanApi } from "./iJikanApi";
 
-export const JikanApi = (): iJikanApi => {
+export const JikanApi = (signal?: AbortSignal): iJikanApi => {
     const getHost = () => {
         if (window.location.hostname.includes("discordsays.com"))
             return 'https://' + window.location.hostname + "/jikan";
@@ -9,7 +10,8 @@ export const JikanApi = (): iJikanApi => {
     };
 
     const fetchApi = async (url: string, requestOptions: RequestInit) => {
-        const response = await fetch(url, { ...requestOptions, signal: AbortSignal.timeout(20000) });
+        const response = await fetch(url, { ...requestOptions, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000) });
+        if (response.status === 429) throw new RequestError("rateLimit");
         if (!response.ok)
             throw new RequestError("jikanDown");
 
@@ -35,6 +37,10 @@ export const JikanApi = (): iJikanApi => {
     const getAnimePictures = (mal_id: number) => get(`/anime/${mal_id}/pictures`);
 
     return {
+        async findAnime(names, year) {
+            const result = await get("/anime?q=" + encodeURIComponent(names[0]));
+            return matchAnime(result.data ?? [], names, year);
+        },
         getAnimeData,
         getAnimeStatistics,
         getAnimePictures

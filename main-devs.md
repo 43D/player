@@ -1,8 +1,19 @@
 # Anime Song Player · Diferenças entre main e devs
 
-**Atualizado em 17/12/2026** · [Comparação inicial até `f463fb1`](https://github.com/43D/player/compare/b27a770...f463fb1) · [Pendências](#pendências) · [Testes de regressão](#testes-de-regressão) · [Desenvolvimento local](#desenvolvimento-local)
+**Atualizado em 18/12/2026** · [Comparação inicial até `f463fb1`](https://github.com/43D/player/compare/b27a770...f463fb1) · [Pendências](#pendências) · [Testes de regressão](#testes-de-regressão) · [Desenvolvimento local](#desenvolvimento-local)
 
 O Anime Song Player é um site estático para ouvir aberturas, encerramentos e músicas de cena de animes. O catálogo vem do [AniSong Database](https://anisongdb.com/). A fila, as playlists e as preferências ficam no navegador.
+
+## Implementações de 18/12/2026
+
+O [plano de trabalho](./ROADMAP.md) registra as 92 tarefas e as validações em dispositivos e navegadores. A publicação segue suspensa.
+
+- Em **Configurações → Dados e backups**, importe músicas, playlists e a fila do `SuperPlayer` na mesma origem. A [migração](./src/services/database/transfer.ts) lê o banco antigo sem alterá-lo, preserva os dados locais e só importa a fila se a atual estiver vazia.
+- O [backup completo](./src/services/database/archive.ts) inclui os dados locais de músicas, playlists, histórico da versão nova, fila e configurações. A restauração mescla os registros e substitui a fila e as preferências após confirmação. A mídia continua nos servidores externos.
+- A fila permite arrastar, mover pelo teclado, desfazer remoções, repetir uma faixa e usar o temporizador. Playlists ganharam favoritos, busca, seleção em lote, duplicação e atualização dos dados por anime conhecido.
+- Busca e Season permitem filtrar a lista, reproduzir grupos e criar playlists na ordem exibida. A opção anual consulta as quatro estações em sequência e elimina repetições pelo ID da música.
+- A Home permite ordenar e ocultar seções. Os atalhos são personalizáveis. As configurações também mostram o uso estimado do armazenamento e permitem limpar os dados por categoria.
+- O [Service Worker](./public/sw.js) instala a interface no build de produção, permite consultar dados locais offline e avisa sobre atualizações. O [fluxo de CI](./.github/workflows/checks.yml) executa os testes, o lint e o build sem publicar o site.
 
 ## O que mudou em 17/12/2026
 
@@ -35,17 +46,16 @@ As cinco etapas da refatoração estão implementadas na [`devs` em `f463fb1`](h
 
 ## Pendências
 
-- [ ] **Avaliar a migração do banco antigo.** Comparar [`SuperPlayer` v10](https://github.com/43D/player/blob/b27a770/src/db/DBConfig.tsx) com [`ASP` v1](./src/services/database/DexieDB.tsx). Verificar se é possível recuperar músicas e playlists mantendo IDs e ordem. A recuperação da fila antiga, salva no `localStorage`, depende dessas músicas.
 - [ ] **Testar em dispositivos físicos.** Conferir os controles de fones, a reprodução em segundo plano e a navegação por toque. Os testes de interface móvel usaram uma janela do Edge com dimensões de celular.
 - [ ] **Validar o Discord no ambiente real.** Os testes simularam as rotas de API e mídia do proxy.
-- [ ] **Instalar e abrir o PWA em um dispositivo.** O Edge aceitou o manifesto, os ícones e a captura de tela. A instalação completa ainda precisa ser verificada.
-- [ ] **Executar o build em um sistema de arquivos que diferencie maiúsculas e minúsculas.** A comparação dos caminhos de importação passou no Windows.
+
+As evidências de migração, instalação do PWA e build no Linux estão nas [validações do plano](./ROADMAP.md#validações).
 
 ## Decisões de escopo
 
 | Área | Decisão |
 |---|---|
-| Dados antigos | A migração das preferências está pronta. A importação manual de playlists funciona independentemente da decisão sobre o banco. A perda do histórico antigo foi aceita. |
+| Dados antigos | A migração das preferências está pronta. A importação manual de playlists continua disponível junto com a recuperação do banco antigo. A perda do histórico antigo foi aceita. |
 | Publicação | Os scripts `predeploy` e `deploy` continuam desativados durante os testes. |
 | Catálogos | My Songs, animes encontrados, artistas encontrados e o catálogo de compositores e arranjadores foram retirados do escopo. Os perfis e créditos permanecem disponíveis. |
 | Home | O vídeo do YouTube e o destaque de Maaya Sakamoto eram anúncios temporários e foram encerrados. |
@@ -94,7 +104,7 @@ As [rotas atuais](./src/route/RoutesApp.tsx) mantêm os perfis individuais. A ta
 
 - [x] O [Top 10 anual](./src/components/home/FeedRecap.tsx) mostra as dez músicas disponíveis mais ouvidas no ano atual, com posição, artista, anime e número de reproduções. A lista se atualiza a cada escuta e permanece visível com o Discovery desativado. **Open Recap** abre o resumo completo do ano.
 - [x] A [Home](./src/components/index.tsx) mostra até nove [playlists](./src/components/home/FeedPlaylist.tsx), um atalho para a lista completa e uma orientação para quem ainda não criou nenhuma.
-- [x] O [Discovery](./src/components/home/FeedDiscovery.tsx) busca 50 músicas e exibe sete inicialmente. Ao desativá-lo, a Home mantém as playlists e deixa de fazer essa consulta.
+- [x] O [Discovery](./src/components/home/FeedDiscovery.tsx) busca 50 músicas e exibe sete inicialmente por padrão. É possível configurar a quantidade e atualizar a seleção. Ao desativá-lo, a Home mantém as playlists e deixa de fazer essa consulta.
 
 ### 2.3. Fila de reprodução
 
@@ -105,7 +115,7 @@ As [rotas atuais](./src/route/RoutesApp.tsx) mantêm os perfis individuais. A ta
 
 ### 2.4. Playlists e arquivos
 
-- [x] Criar e editar nome e capa. O [serviço de playlists](./src/services/database/playlists.ts) valida nomes vazios ou repetidos e aceita uma URL HTTPS ou uma capa em branco.
+- [x] Criar e editar nome e capa. O [serviço de playlists](./src/services/database/playlists.ts) valida nomes vazios ou repetidos e aceita URL HTTPS, imagem local de até 1 MiB ou capa em branco.
 - [x] Adicionar e remover faixas em qualquer agrupamento. A interface confirma a inclusão depois da gravação.
 - [x] Excluir uma playlist com confirmação. A operação também remove os registros de reprodução daquela playlist.
 - [x] Exportar `.playlist.json` com `playlist` e `songs`, na ordem salva. Se houver faixas ausentes, o backup fica bloqueado até resolver as referências.
@@ -131,11 +141,11 @@ Em caso de nome repetido, **Create under another name** cria uma cópia com sufi
 | `L`, `S`, `Q` | Repetir, embaralhar, abrir ou fechar a fila |
 | `V`, `P`, `F` | Exibir vídeo, usar picture-in-picture, alternar tela cheia |
 | `Z`, `X`, `C` | Copiar o link da mídia, abrir o anime, abrir o artista principal |
-| `E`, `R`, `T` | Selecionar áudio, 480p ou 720p para a próxima faixa |
+| `E`, `R`, `T` | Selecionar áudio, 480p ou 720p mantendo a posição da faixa atual |
 
 ### 2.7. Animes, artistas e busca
 
-- [x] O [perfil do anime](./src/components/anime/index.tsx) abre a ficha automaticamente quando não há faixas. Usa dados da Anime News Network (ANN) e consulta o Jikan quando há um ID do MyAnimeList (MAL). A busca por nome e ano da [versão anterior](https://github.com/43D/player/blob/b27a770/src/components/Anime.tsx#L52-L112) ficou de fora.
+- [x] O [perfil do anime](./src/components/anime/index.tsx) abre a ficha automaticamente quando não há faixas. Usa dados da Anime News Network (ANN) e consulta o Jikan quando há um ID do MyAnimeList (MAL). Se faltar o ID, o [validador](./src/services/infra/Jikan/match.ts) exige um candidato único com o ano e um título ou sinônimo correspondente.
 - [x] As [obras relacionadas](./src/components/anime/AnimeInformation.tsx) permanecem separadas em anteriores e próximas, inclusive quando não têm músicas. Mangás identificados abrem na ANN. Quando a API não retorna o nome, a interface exibe o ID.
 - [x] O perfil atualiza o título da aba, a descrição e os metadados de Open Graph e Twitter. O cabeçalho mostra temporada e ano quando disponíveis.
 - [x] As listas completas de anime e artista aparecem em ordem alfabética. No [perfil do artista](./src/components/artist/index.tsx), **Play all** respeita os filtros de intérprete, compositor e arranjador. Os créditos incluem links para integrantes dos grupos.
@@ -161,9 +171,9 @@ O [Recap](./src/components/recap/index.tsx) usa as escutas locais registradas pe
 | Fall | Outubro a dezembro |
 | Custom | Do início do primeiro dia ao fim do último, inclusive entre anos |
 
-Cada resumo exibe a quantidade de reproduções, as músicas distintas e o tempo estimado. A [estimativa](./src/services/recap.ts) multiplica a duração conhecida de cada faixa pela quantidade de reproduções. O histórico registra o início da faixa e não mede quantos segundos foram ouvidos.
+Cada resumo mostra reproduções, músicas distintas e tempo ouvido. O player registra uma escuta ao iniciar a reprodução e mede o tempo sem contar pausas nem saltos. Registros sem medição aparecem como estimativas pela duração conhecida. Também há períodos semanais, mensais e de todo o histórico, rankings, gráficos, comparação entre períodos, escutas recentes e exportação de imagem.
 
-O resumo pode ser ordenado por número de reproduções, anime, artista, compositor, nome da música, tempo acumulado estimado, duração ou última reprodução. As opções **Anime**, **Artista** e **Compositor** separam as músicas em listas com títulos. A seta inverte a ordem dos grupos. As músicas dentro de cada grupo ficam em ordem alfabética. Colaborações usam o crédito conjunto e as faixas sem crédito identificado aparecem no fim.
+O resumo pode ser ordenado por número de reproduções, anime, artista, compositor, nome da música, tempo acumulado, duração ou última reprodução. As opções **Anime**, **Artista** e **Compositor** separam as músicas em listas com títulos. A seta inverte a ordem dos grupos. As músicas dentro de cada grupo ficam em ordem alfabética. Colaborações usam o crédito conjunto e as faixas sem crédito identificado aparecem no fim.
 
 **Reproduzir tudo** e **Criar playlist** seguem a ordem exibida, com uma entrada por música. A criação sugere o nome do período no idioma atual e acrescenta um número se o nome já existir.
 
@@ -177,7 +187,7 @@ Os sete itens do [README da main](https://github.com/43D/player/blob/b27a770/REA
 | Paginação das mais ouvidas | Concluída | A Home mostra o Top 10 anual e dá acesso à lista completa do período no Recap. |
 | Desativar Discovery | Implementado | A alteração tem efeito imediato e evita a consulta das 50 músicas ao voltar para a Home. |
 | Teclado e navegação | Implementado | Atalhos de reprodução, navegação, avanço e retorno de 5 segundos, vídeo e tela cheia. |
-| Copiar o link da mídia | Implementado | **Copy media link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade vale para a próxima faixa. |
+| Copiar o link da mídia | Implementado | **Copy media link** e `Z` copiam a fonte ativa. A troca de servidor ou qualidade mantém a posição de reprodução. |
 | Guardar URLs das capas | Implementado | O player consulta o IndexedDB e busca a capa ausente na ANN mesmo sem visita prévia ao perfil. Usa o logotipo local se a consulta falhar. |
 | Carregamento discreto | Implementado | Indicadores, ações desativadas enquanto faltam dados e nova tentativa após erros. |
 
@@ -193,16 +203,16 @@ Os sete itens do [README da main](https://github.com/43D/player/blob/b27a770/REA
 
 ## 5. Viabilidade das melhorias no site estático
 
-As possibilidades abaixo dependem da cobertura das APIs e dos recursos do navegador. Elas ficam disponíveis para avaliação futura.
+A tabela distingue as melhorias implementadas das que ainda dependem de serviços externos.
 
 | Recurso | Viabilidade e limites |
 |---|---|
-| Reordenar a fila e as playlists por toque ou teclado | Viável no navegador. A ordenação manual livre ainda requer controles para mover faixas e salvar a nova sequência. |
+| Reordenar a fila e as playlists por toque ou teclado | Implementado com arraste e controles de posição. Em playlists, use a ordem original em **All**. |
 | Compartilhar playlists | O compartilhamento por arquivo já funciona. Um link público para uma playlist atualizável exigiria armazenamento compartilhado. |
-| Consultar playlists sem internet | O IndexedDB preserva os dados locais. Reabrir a aplicação offline requer armazenar a interface em cache. |
+| Consultar playlists sem internet | Disponível após a primeira instalação do Service Worker no build de produção. |
 | Reproduzir sem internet | Depende de permissão, acesso às mídias, espaço disponível e suporte do navegador. O player guarda referências aos arquivos. |
-| Galeria e estatísticas públicas do anime | O [cliente Jikan](./src/services/infra/Jikan/JikanApi.tsx) já tem as duas consultas. As telas ainda precisam tratar ausência de ID, falhas e limites de requisições. As estatísticas da API descrevem o anime e são independentes das escutas locais. |
-| Consultar um ano inteiro | Seria possível combinar as quatro estações e eliminar repetições por ID. Avaliar volume de dados e limites da API. |
+| Galeria e estatísticas públicas do anime | O [cliente Jikan](./src/services/infra/Jikan/JikanApi.tsx) já tem as duas consultas. As telas tratam ausência de ID, falhas e limites de requisições. As estatísticas da API descrevem o anime e são independentes das escutas locais. |
+| Consultar um ano inteiro | Implementado na Season com uma pausa entre as chamadas e cache temporário. |
 | Consultar todos os anos ou obras sem data ou músicas | A consulta de Season cobre músicas de uma estação. É preciso verificar se outro serviço cobre os casos restantes. |
 | Prévias de links compartilhados | O perfil atualiza as metatags no navegador. A prévia externa depende de como cada serviço interpreta JavaScript e URLs com `#`. |
 | Recap local | Implementado com os registros de reprodução e as músicas salvas no IndexedDB. |
@@ -212,7 +222,7 @@ Na verificação de 17/12/2026, as consultas a `/v1/anime/1/pictures` e `/v1/ani
 
 ## Testes de regressão
 
-Os [23 testes automatizados](./tests/core.test.mjs) cobrem preferências, idiomas, filtros, seleção de mídia, relógio, fila, backups, períodos, agrupamento e ordenação do Recap e Top 10 da Home. Todos passaram em 17/12/2026. A tabela registra as verificações de interface feitas separadamente no Edge, com perfis temporários e dados de teste.
+Os [31 testes automatizados](./tests/core.test.mjs) e os [sete cenários de interface](./tests/browser/player.spec.mjs) passaram em 18/12/2026. Os cenários usam perfis temporários, catálogo de teste e áudio gerado em memória no Edge e Firefox no Windows e no Chromium e Firefox no Ubuntu. A tabela preserva os testes da revisão anterior.
 
 | Cenário | Problema inicial | Resultado após a correção |
 |---|---|---|
@@ -241,6 +251,9 @@ A revisão usou Node.js 26 e npm. Na raiz do projeto, execute `npm ci` e depois 
 | `npm test` | Executar os testes de regressão automatizados |
 | `npm run lint` | Verificar o código com Oxlint |
 | `npm run build` | Verificar os tipos e gerar o site estático em `dist/` |
+| `npm run test:browser` | Testar o último build com Playwright |
 | `npm run preview` | Conferir o build de produção localmente |
+
+Antes dos testes de navegador, use `npx playwright install firefox` no Windows com Edge ou `npx playwright install --with-deps chromium firefox` no Linux. Execute `npm run build` antes de `npm run test:browser`. O Playwright inicia o preview na porta 4189.
 
 [Site publicado](https://43d.github.io/player/) · [Licença CC BY-NC-SA 4.0](./LICENSE)

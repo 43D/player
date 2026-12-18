@@ -388,3 +388,42 @@ body:has(.video-panel:not([hidden])) {
         column-gap: 2rem;
     }
 }
+
+.move-track { touch-action: none; cursor: grab; }
+.move-track:active { cursor: grabbing; }
+.drop-target { outline: 2px solid currentColor; outline-offset: -2px; }
+#menu-more { max-height: 65dvh; overflow-y: auto; max-width: calc(100vw - 1rem); }
+
+html {
+    scroll-padding-block: calc(var(--navbar-height) + 6rem) calc(var(--player-height) + 1rem);
+}
+
+:where(button, a, input, summary, select, textarea):focus-visible {
+    outline: 3px solid var(--accent-text);
+    outline-offset: 2px;
+}
+
+.player-notice { overflow-wrap: anywhere; }
+.playlist-grid article > .d-flex { flex-wrap: wrap; }
+.playlist-grid .btn { padding-inline: .42rem; }
+.page-header h1, .table-anime td, .dropdown-menu, .recap-period { overflow-wrap: anywhere; }
+
+@media (max-height: 500px) {
+    .page-header { position: static; }
+    .navbar { min-height: 40px; }
+    #bottom-menu { padding-block: .28rem !important; }
+    #bottom-menu > .d-flex { flex-direction: row !important; flex-wrap: wrap; }
+    .track-info { flex: 1 1 200px; min-width: 0; }
+    .player-buttons { margin-inline: auto; }
+}
+
+@media (max-width: 410px) {
+    .list-group-item .btn.px-3 { padding-inline: .5rem !important; }
+    .player-buttons > .btn, .player-buttons .dropup > .btn { padding-inline: .4rem; }
+    .form-select, .form-control { min-width: 0; }
+    .playlist-grid { grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0s !important; }
+}

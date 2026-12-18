@@ -7,17 +7,16 @@ import RankedAlert from "../RankedAlert";
 import RequestStatus from "../RequestStatus";
 import GroupedSongs from "../card/GroupedSongs";
 
-const api = AniSongApi();
 
 export default function SearchIndex() {
     const t = useMessages();
     const term = useParams().parse?.trim() ?? "";
-    const query = useSongs(term || null, () => api.fetchAllSong(term));
+    const query = useSongs(term || null, signal => AniSongApi(signal).fetchAllSong(term));
     return <>
         <PageHeader title={term} share={!!term} />
         <RankedAlert />
         {!term && <p>{t.searchHint}</p>}
         <RequestStatus query={query} />
-        {query.data && <GroupedSongs context="search" songList={query.data} />}
+        {query.data && <GroupedSongs key={term} context="search" title={term} songList={query.data} />}
     </>;
 }

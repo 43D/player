@@ -1,3 +1,4 @@
+import { storageKey } from "./database/storageErrors";
 import { RequestError, type RequestMessage } from "./infra/RequestError";
 import { liveQuery } from "dexie";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -11,27 +12,32 @@ interface Result<T> {
 }
 
 // A different route must never render the previous request's data, even for one frame.
-export function useResource<T>(key: unknown, load: () => Promise<T>, live = false) {
+export function useResource<T>(key: unknown, load: (signal: AbortSignal) => Promise<T>, live = false) {
     const [result, setResult] = useState<Result<T>>();
     const [attempt, retry] = useState(0);
     const read = useEffectEvent(load);
     useEffect(() => {
         if (key == null) return;
-        let stale = false;
+        const controller = new AbortController();
+        const { signal } = controller;
         function next(data: T) {
-            if (!stale) setResult({ key, data });
+            if (!signal.aborted) setResult({ key, data });
         }
         function error(err: unknown) {
-            if (!stale) setResult({ key, error: err instanceof RequestError ? err.key : "loadError" });
+            if (!signal.aborted) setResult({ key, error: err instanceof RequestError ? err.key : storageKey(err) ?? "loadError" });
         }
-        const subscription = live ? liveQuery(() => read()).subscribe({ next, error }) : undefined;
+        if (live && !window.indexedDB) {
+            error(new RequestError("storageBlocked"));
+            return;
+        }
+        const subscription = live ? liveQuery(() => read(signal)).subscribe({ next, error }) : undefined;
         if (!live) {
             void Promise.resolve().then(async () => {
-                if (!stale) next(await read());
+                if (!signal.aborted) next(await read(signal));
             }).catch(error);
         }
         return () => {
-            stale = true;
+            controller.abort();
             subscription?.unsubscribe();
         };
     }, [key, live, attempt]);
@@ -43,11 +49,12 @@ export function useResource<T>(key: unknown, load: () => Promise<T>, live = fals
     };
 }
 
-export function useSongs(key: string | null, request: () => Promise<JsonSong[]>) {
-    return useResource(key, async () => {
-        const songs = await request();
+export function useSongs(key: string | null, request: (signal: AbortSignal) => Promise<JsonSong[]>) {
+    return useResource(key, async signal => {
+        const songs = await request(signal);
+        signal.throwIfAborted();
         if (!Array.isArray(songs)) throw new RequestError("invalidList");
-        if (songs.length) await library.putSongs(songs);
+        if (songs.length) await library.putSongs(songs, signal);
         return songs;
     });
 }

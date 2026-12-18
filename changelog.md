@@ -3,6 +3,14 @@
 
 ## Unreleased · devs
 
+* Import legacy songs, playlists and the queue from SuperPlayer. Back up and restore the local library, settings and listening history.
+* Reorder tracks, undo queue changes, resume playback, switch media sources and use a sleep timer.
+* Add favorites, playlist descriptions, local cover images, batch actions and playlist filters.
+* Measure listening time and add weekly, monthly and lifetime Recaps with rankings, charts, comparisons and image export.
+* Expand search, group actions, artist credits, anime profiles and season navigation.
+* Customize the Home layout, keyboard shortcuts and language detection.
+* Cache the app for offline browsing, show updates, virtualize long lists and run browser tests in CI.
+
 * Detect the browser language on first use. Switch between English, Brazilian Portuguese and Spanish in Settings without interrupting playback.
 * Add any queued track to a new or existing playlist. Label the back button “Close queue” to distinguish it from “Clear queue”.
 * Keep Share visible and disabled while the season selection is pending or invalid.
@@ -13,7 +21,7 @@
 * Replace local season files with API requests. Retire local catalog pages and temporary promotions.
 * Migrate legacy preferences and add light, dark and system themes, optional Discovery and playlists on Home.
 * Show the current year's ten most played songs on Home and link to the full Recap.
-* Add yearly, seasonal and custom Recaps with local play counts, estimated time and sortable songs.
+* Add yearly, seasonal and custom Recaps with local play counts, listening time and sortable songs.
 * Create playlists directly from a Recap, the queue or a song. Use Bootstrap for playlist dialogs.
 * Add six accent colors and per-page filter defaults. Distinguish tabs, filters and actions.
 * Debounce season changes, fit video between the toolbars and proxy ANN XML through Vite during development.

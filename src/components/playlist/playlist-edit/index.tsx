@@ -1,8 +1,10 @@
+import { secondToTimer } from "../../../services/mediaSources";
+import AniSongApi from "../../../services/infra/AniSong/AniSongApi";
 import { useMessages } from "../../../services/preferences";
 import { useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { library } from "../../../services/database/useDexieDB";
-import { deletePlaylist, exportPlaylist } from "../../../services/database/playlists";
+import { deletePlaylist, exportPlaylist, movePlaylistSong, savePlaylist } from "../../../services/database/playlists";
 import { player } from "../../../services/player";
 import { notify } from "../../../services/feedback";
 import { useResource } from "../../../services/resources";
@@ -16,6 +18,7 @@ export default function PlaylistEditIndex() {
     const t = useMessages();
     const navigate = useNavigate();
     const id = Number(useParams().idPlaylist);
+    const [busy, setBusy] = useState(false);
     const [editing, setEditing] = useState(false);
     const query = useResource(id, async () => {
         if (!Number.isSafeInteger(id) || id <= 0) return null;
@@ -29,6 +32,24 @@ export default function PlaylistEditIndex() {
     const { playlist, songs } = query.data;
     const missing = playlist.songsCollections.length - songs.length;
 
+    const ids = songs.map(song => song.annSongId);
+    async function refresh() {
+        setBusy(true);
+        try {
+            const anime = [...new Set(songs.map(song => song.annId))];
+            const wanted = new Set(playlist.songsCollections);
+            let updated = 0;
+            for (let start = 0; start < anime.length; start += 20) {
+                const result = await AniSongApi().fetchSongByListId(anime.slice(start, start + 20));
+                const found = result.filter(song => wanted.has(song.annSongId));
+                if (found.length) await library.putSongs(found);
+                updated += found.length;
+            }
+            notify(t.refreshed + " · " + updated);
+        } catch { notify(t.loadError); }
+        finally { setBusy(false); }
+    }
+
     function remove(songId: number) {
         library.removeSongFromPlaylist(id, songId).catch(() => notify(t.removeError));
     }
@@ -37,6 +58,11 @@ export default function PlaylistEditIndex() {
             <button className="btn btn-sm btn-accent" disabled={!songs.length} onClick={() => player.playCollection(playlist.songsCollections, id)}>{t.play}</button>
             <button className="btn btn-sm btn-outline-secondary" onClick={() => setEditing(true)}><i aria-hidden="true" className="bi bi-pencil me-1" />{t.edit}</button>
             <button className="btn btn-sm btn-outline-secondary" disabled={!!missing} onClick={() => exportPlaylist(id).catch(error => notify(error.message))}>{t.backup}</button>
+            <button className="btn btn-sm btn-outline-secondary" onClick={() =>
+                savePlaylist(playlist.title, playlist.thumbnail, undefined, { title: playlist.title, ids: playlist.songsCollections }, playlist.description)
+                    .then(newId => navigate("/playlist/" + newId)).catch(() => notify(t.saveError))}>{t.duplicateList}</button>
+            <button className="btn btn-sm btn-outline-secondary" disabled={!ids.length} onClick={() => player.append(ids)}>{t.append}</button>
+            <button className="btn btn-sm btn-outline-secondary" disabled={busy || !ids.length} onClick={refresh}>{busy ? t.wait : t.refreshSongs}</button>
             <button className="btn btn-sm btn-outline-danger" onClick={() => deletePlaylist(playlist).then(deleted => {
                 if (deleted) navigate("/playlist", { replace: true });
             }).catch(() => notify(t.deleteError))}>{t.delete}</button>
@@ -45,12 +71,18 @@ export default function PlaylistEditIndex() {
             <aside className="col-md-3 text-center">
                 <Cover url={playlist.thumbnail} />
                 <p className="text-body-secondary mt-2">{t.songCount(songs.length)} · {t.playCount(playlist.listenedCount)}</p>
+                <p>{t.Duration} · {secondToTimer(songs.reduce((sum, song) => sum + (song.songLength || 0), 0))}</p>
+                <p className="text-break">{playlist.description}</p>
+                {(["createdAt", "updatedAt"] as const).map(key => playlist[key] && <small className="d-block" key={key}>
+                    {t[key]} · {new Date(playlist[key]).toLocaleString(t.locale)}
+                </small>)}
             </aside>
             <div className="col-md-9">
                 {missing > 0 && <p className="alert alert-warning">{t.missingCount(missing)} {t.noBackup}
                     {playlist.songsCollections.filter(songId => !songs.some(song => song.annSongId === songId)).map(songId =>
                         <button key={songId} className="btn btn-sm btn-outline-danger ms-1" onClick={() => remove(songId)}>{t.remove} {songId}</button>)}</p>}
-                <GroupedSongs context="playlist" songList={songs} remove={remove} />
+                <GroupedSongs key={id} playlistId={id} move={(from, to) => movePlaylistSong(id, from, to).catch(() => notify(t.saveError))}
+                    context="playlist" songList={songs} remove={remove} />
             </div>
         </div>
         {editing && <PlaylistCreateModal playlist={playlist} close={() => setEditing(false)} />}

@@ -1,3 +1,4 @@
+import { catalogText } from "../../i18n";
 import { useMessages } from "../../services/preferences";
 import { Link } from "react-router-dom";
 import AnnApi from "../../services/infra/Ann/AnnApi";
@@ -5,7 +6,6 @@ import type { AnimeAnnDataType } from "../../services/infra/Ann/iAnnApi";
 import type { JikanAnimeDataType } from "../../services/infra/Jikan/iJikanApi";
 import { useResource } from "../../services/resources";
 
-const annApi = AnnApi();
 
 type Props = {
     id: number;
@@ -19,12 +19,12 @@ export default function AnimeInformation({ id, ann, anime, cover }: Props) {
     const related = ann?.related;
     const ids = related ? [...new Set([...related.prev, ...related.next].map(item => Number(item.id))
         .filter(item => Number.isSafeInteger(item) && item > 0))] : [];
-    const names = useResource(ids.length ? ids.join(",") : null, () => annApi.getRelatedTitles(ids));
+    const names = useResource(ids.length ? ids.join(",") : null, signal => AnnApi(signal).getRelatedTitles(ids));
     const title = anime?.title || ann?.mainName || ann?.name;
     const rows = [
-        [t.title, title], [t.englishTitle, anime?.titleEnglish], [t.Type, anime?.type || ann?.type],
+        [t.title, title], [t.englishTitle, anime?.titleEnglish], [t.Type, catalogText(anime?.type || ann?.type, t)],
         [t.episodes, anime?.episodes || ann?.episodes], [t.Duration, anime?.duration],
-        [t.status, anime?.status], [t.vintage, anime?.aired?.string || ann?.vintage],
+        [t.status, catalogText(anime?.status, t)], [t.vintage, anime?.aired?.string || ann?.vintage],
         [t.studios, ann?.studios.join(", ")], [t.annScore, ann?.score],
         [t.annVotes, ann?.scoreReviewer], [t.malScore, anime?.score], [t.malVotes, anime?.scoredBy],
     ];
@@ -43,10 +43,10 @@ export default function AnimeInformation({ id, ann, anime, cover }: Props) {
                             const style = "btn btn-sm btn-outline-secondary";
                             if (entry?.manga) return <a key={key} className={style} target="_blank" rel="noreferrer"
                                 href={"https://www.animenewsnetwork.com/encyclopedia/manga.php?id=" + item.id}>
-                                {entry.name} ({t.manga} · {item.type}) ↗
+                                {entry.name} ({t.manga} · {catalogText(item.type, t)}) ↗
                             </a>;
                             return <Link key={key} className={style} to={"/anime/" + item.id}>
-                                {entry?.name || t.Anime + " #" + item.id} ({item.type})
+                                {entry?.name || t.Anime + " #" + item.id} ({catalogText(item.type, t)})
                             </Link>;
                         })}
                     </div>

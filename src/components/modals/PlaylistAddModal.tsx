@@ -1,3 +1,4 @@
+import { explain } from "../../services/database/storageErrors";
 import { useMessages } from "../../services/preferences";
 import { useState } from "react";
 import PlaylistCreateModal from "./PlaylistCreateModal";
@@ -20,10 +21,10 @@ export default function PlaylistAddModal({ song, close }: { song: JsonSong; clos
         setBusy(true);
         try {
             await library.addSongToPlaylist(id, song.annSongId);
-            notify(t.added);
+            notify(t.added + " " + song.songName);
             close();
         } catch (err) {
-            setError(err instanceof Error ? err.message : t.addError);
+            setError(explain(err, t.addError));
             setBusy(false);
         }
     }

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { player, usePlayback } from "../../services/player";
 import { configure, useConfig, useMessages } from "../../services/preferences";
@@ -13,7 +13,16 @@ export default function PlayerController({ panel, toggle }: Props) {
     const servers = { EU1: t.europe, ANW: t.west, ANE: t.east } as const;
     const bottom = useRef<HTMLElement>(null);
     const config = useConfig();
-    const { time, duration, song, paused, source, loading, error, current, ids } = usePlayback();
+    const [minutes, setMinutes] = useState(0);
+    useEffect(() => {
+        if (!minutes) return;
+        const timer = window.setTimeout(() => {
+            player.pause();
+            setMinutes(0);
+        }, minutes * 60000);
+        return () => clearTimeout(timer);
+    }, [minutes]);
+    const { failedSources, time, duration, song, paused, source, loading, error, current, ids } = usePlayback();
     const remaining = config.secondsMode === "remaining";
     const artist = song?.artists[0];
     useLayoutEffect(() => {
@@ -68,6 +77,15 @@ export default function PlayerController({ panel, toggle }: Props) {
                     <div className="dropdown-menu dropdown-menu-end p-2" id="menu-more">
                         <button id="btn-random" className="dropdown-item" disabled={ids.length < 2} onClick={() => player.shuffle()}><i aria-hidden="true" className="bi bi-shuffle me-2" />{t.shuffleQueue}</button>
                         <button className={`dropdown-item ${config.loop ? "active" : ""}`} aria-pressed={config.loop} onClick={toggleLoop}><i aria-hidden="true" className="bi bi-repeat me-2" />{t.loop}</button>
+                        <button className={"dropdown-item" + (config.repeatOne ? " active" : "")} aria-pressed={config.repeatOne}
+                            onClick={() => configure({ repeatOne: !config.repeatOne, loop: false })}>
+                            <i className="bi bi-repeat-1 me-2" aria-hidden="true" />{t.repeatOne}
+                        </button>
+                        <label className="d-flex gap-2 align-items-center px-3 my-1 small">{t.sleepTimer}
+                            <select className="form-select form-select-sm w-auto" value={minutes} onChange={e => setMinutes(+e.target.value)}>
+                                {[0, 5, 10, 15, 30, 45, 60, 90].map(n => <option key={n} value={n}>{n ? n + " min" : t.off}</option>)}
+                            </select>
+                        </label>
                         <button className="dropdown-item" id="btn-link" disabled={!source} onClick={() => player.link()}><i aria-hidden="true" className="bi bi-link-45deg me-2" />{t.getLink}</button>
                         <hr className="dropdown-divider" />
                         <fieldset>
@@ -83,10 +101,12 @@ export default function PlayerController({ panel, toggle }: Props) {
                             {(Object.keys(servers) as (keyof typeof servers)[]).map((key, i) =>
                                 <label className="dropdown-item" key={key}>
                                     <input type="radio" name="server" className="me-2" id={"radio-server-option" + (i + 1)}
-                                        checked={config.server === key} onChange={() => configure({ server: key })} />{servers[key]}
+                                        checked={config.server === key} onChange={() => { configure({ server: key }); player.changeSource(); }} />{servers[key]}
                                 </label>)}
                         </fieldset>
-                        <small className="d-block text-body-secondary px-3 mt-2">{t.nextChanges}</small>
+                        {!!failedSources?.length && <details className="small px-3 text-danger">
+                            <summary>{t.failedSources}</summary>{failedSources.join(", ")}
+                        </details>}
                         {source && <small className="d-block px-3">{t.now} {qualities[source.quality]} · {servers[source.server]}</small>}
                     </div>
                 </div>

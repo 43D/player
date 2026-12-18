@@ -2,8 +2,8 @@ import { useMessages } from "../../services/preferences";
 import { Link } from "react-router-dom";
 import { useResource } from "../../services/resources";
 
-async function fetchPhoto() {
-    const response = await fetch("https://43d.github.io/404/photos.json");
+async function fetchPhoto(signal: AbortSignal) {
+    const response = await fetch("https://43d.github.io/404/photos.json", { signal });
     const { photos } = await response.json() as { photos: Record<string, [string, string]> };
     const list = Object.values(photos);
     return list[Math.floor(Math.random() * list.length)];

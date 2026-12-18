@@ -25,3 +25,13 @@ export function songTypeText(value: string, t: Messages) {
     return value?.replace(/^(Opening|Ending|Insert(?: Song)?)\b/, type =>
         type === "Opening" ? t.Opening : type === "Ending" ? t.Ending : t.Insert);
 }
+
+export function catalogText(value: string | undefined, t: Messages) {
+    if (!value) return value;
+    const labels = new Map([
+        ["currently airing", t.airing], ["finished airing", t.finished], ["not yet aired", t.upcoming],
+        ["movie", t.movie], ["special", t.special], ["prequel", t.prequel], ["sequel", t.sequel],
+        ["adaptation", t.adaptation], ["other", t.other],
+    ]);
+    return labels.get(value.toLowerCase()) ?? value;
+}

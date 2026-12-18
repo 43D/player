@@ -1,80 +1,49 @@
 import { getMessages } from "../../i18n/index.ts";
-import { ASPDatabase, type PlaylistType, type QueueType, type SongDateType, type ThumbnailType } from "./DexieDB";
+import { ASPDatabase, type PlaylistType } from "./DexieDB";
 import type { JsonSong } from "../infra/AniSong/iAniSongApi";
 
 export type PlaylistTypeWithListenedCount = PlaylistType & { listenedCount: number };
 
-export declare interface iDexieDB {
-    getSong: (annSongId: number) => Promise<JsonSong | undefined>;
-    getSongByAnnId: (annId: number) => Promise<JsonSong[]>;
-    getSongsByAnnIds: (annIds: number[]) => Promise<JsonSong[]>;
-    getSongsByIds: (annSongIds: number[]) => Promise<JsonSong[]>;
-    getSongData: (annSongId: number) => Promise<SongDateType | undefined>;
-    putSongData: (annSongId: number, HQ?: string, MQ?: string, audio?: string) => Promise<number>;
-    putSong: (song: JsonSong) => Promise<number>;
-    putSongs: (songs: JsonSong[]) => Promise<number>;
-    putThumbnail: (annId: number, url: string) => Promise<number>;
-    getThumbnail: (annId: number) => Promise<ThumbnailType | undefined>;
-    updateListenedSong: (annSongId: number) => Promise<number>;
-    getListenedCounts: () => Promise<Record<number, number>>;
-    getListenedCountsByPeriod: (startDate: Date, endDate: Date) => Promise<Record<number, number>>;
-    updateListenedPlaylist: (playlistId: number) => Promise<number>;
-    getListenedPlaylistCounts: () => Promise<Record<number, number>>;
-    getListenedPlaylistCountsByPeriod: (startDate: Date, endDate: Date) => Promise<Record<number, number>>;
-    createPlaylist: (title: string, thumbnail: string, songsCollections: number[]) => Promise<number>;
-    getPlaylist: (id: number) => Promise<PlaylistTypeWithListenedCount | undefined>;
-    getAllPlaylists: () => Promise<PlaylistTypeWithListenedCount[]>;
-    addSongToPlaylist: (playlistId: number, songId: number) => Promise<void>;
-    removeSongFromPlaylist: (playlistId: number, songId: number) => Promise<void>;
-    saveQueue: (songsCollections: number[]) => Promise<number>;
-    getQueue: () => Promise<QueueType | undefined>;
-}
-
-const createRepository = (db: ASPDatabase): iDexieDB => {
+const createRepository = (db: ASPDatabase) => {
     const getSong = (annSongId: number) => db.songs.get(annSongId);
-
-    const getSongByAnnId = (annId: number) => db.songs.where("annId").equals(annId).toArray();
-
-    const getSongsByAnnIds = (annIds: number[]) => db.songs.where("annId").anyOf(annIds).toArray();
 
     const getSongsByIds = (annSongIds: number[]) => db.songs.bulkGet(annSongIds).then(rows => rows.filter((row): row is JsonSong => !!row));
 
-    const putSong = (song: JsonSong) => db.songs.put(song);
+    const putSongs = (songs: JsonSong[], signal?: AbortSignal) =>
+        db.transaction("rw", db.songs, async () => {
+            const unique = [...new Map(songs.map(song => [song.annSongId, song])).values()];
+            const stored = await db.songs.bulkGet(unique.map(song => song.annSongId));
+            signal?.throwIfAborted();
+            const changed = unique.filter((song, i) => !stored[i] || JSON.stringify(song) !== JSON.stringify(stored[i]));
+            if (changed.length) await db.songs.bulkPut(changed);
+        });
 
-    const putSongs = (songs: JsonSong[]) => db.songs.bulkPut(songs);
+    // Only remote anime artwork is cached here. Playlist covers belong to the user.
+    const coverTTL = 30 * 86400000;
+    let nextCleanup = 0;
+    const putThumbnail = (annId: number, url: string) =>
+        db.transaction("rw", db.thumbnails, async () => {
+            const now = Date.now();
+            if (now >= nextCleanup) {
+                await db.thumbnails.filter(item => (item.updatedAt ?? 0) <= now - coverTTL).delete();
+                nextCleanup = now + 86400000;
+            }
+            const saved = await db.thumbnails.get(annId);
+            if (saved?.url === url && (saved.updatedAt ?? 0) > now - coverTTL) return annId;
+            return db.thumbnails.put({ annId, url, updatedAt: now });
+        });
 
-    const putThumbnail = (annId: number, url: string) => db.thumbnails.put({ annId, url });
+    const getThumbnail = async (annId: number) => {
+        const item = await db.thumbnails.get(annId);
+        if (item && (item.updatedAt ?? 0) > Date.now() - coverTTL) return item;
+    };
 
-    const getThumbnail = (annId: number) => db.thumbnails.get(annId);
-
-    const updateListenedSong = (annSongId: number) => db.listened.put({ id_rel: annSongId, date: new Date().toISOString() });
+    const updateListenedSong = (annSongId: number) => db.listened.put({ id_rel: annSongId, seconds: 0, date: new Date().toISOString() });
 
     const groupCountsBySong = (rows: { id_rel: number }[]) => rows.reduce<Record<number, number>>((counts, row) => {
         counts[row.id_rel] = (counts[row.id_rel] ?? 0) + 1;
         return counts;
     }, {});
-
-    const getListenedCounts = async () => {
-        const rows = await db.listened.toArray();
-        return groupCountsBySong(rows);
-    };
-
-    const getListenedCountsByPeriod = async (
-        startDate: Date,
-        endDate: Date
-    ) => {
-        const rows = await db.listened
-            .where("date")
-            .between(
-                startDate.toISOString(),
-                endDate.toISOString(),
-                true,
-                true
-            )
-            .toArray();
-
-        return groupCountsBySong(rows);
-    };
 
     const updateListenedPlaylist = (playlistId: number) => db.listenedPlaylist.put({ id_rel: playlistId, date: new Date().toISOString() });
 
@@ -99,12 +68,6 @@ const createRepository = (db: ASPDatabase): iDexieDB => {
 
         return groupCountsBySong(rows);
     };
-
-    const putSongData = (annSongId: number, HQ?: string, MQ?: string, audio?: string) => db.songsData.put({ annSongId, HQ, MQ, audio });
-
-    const getSongData = (annSongId: number) => db.songsData.get(annSongId);
-
-    const createPlaylist = (title: string, thumbnail: string, songsCollections: number[]) => db.playlists.add({ title, thumbnail, songsCollections });
 
     const getPlaylist = async (id: number) => {
         const playlist = await db.playlists.get(id);
@@ -133,30 +96,26 @@ const createRepository = (db: ASPDatabase): iDexieDB => {
         });
     };
 
-    const saveQueue = (songsCollections: number[]) => db.queue.put({ id: 1, songsCollections });
+    const saveQueue = (songsCollections: number[]) =>
+        db.transaction("rw", db.queue, async () => {
+            const saved = (await db.queue.get(1))?.songsCollections;
+            if (saved?.length === songsCollections.length && saved.every((id, i) => id === songsCollections[i])) return 1;
+            return db.queue.put({ id: 1, songsCollections });
+        });
 
     const getQueue = () => db.queue.get(1);
 
     return {
         getSong,
-        getSongByAnnId,
-        getSongsByAnnIds,
         getSongsByIds,
-        getSongData,
-        putSongData,
         putSongs,
-        putSong,
         putThumbnail,
         getThumbnail,
         updateListenedSong,
-        getListenedCounts,
-        getListenedPlaylistCounts,
         getListenedPlaylistCountsByPeriod,
         saveQueue,
         getQueue,
         updateListenedPlaylist,
-        getListenedCountsByPeriod,
-        createPlaylist,
         getPlaylist,
         getAllPlaylists,
         addSongToPlaylist,

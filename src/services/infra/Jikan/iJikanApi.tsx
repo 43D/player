@@ -66,6 +66,7 @@ export type JikanAnimeDataType = {
 };
 
 export declare interface iJikanApi {
+    findAnime: (names: string[], year: string) => Promise<number | undefined>;
     getAnimeData: (mal_id: number) => Promise<JikanAnimeDataType>;
     getAnimeStatistics: (mal_id: number) => Promise<AnimeStatisticsType>;
     getAnimePictures: (mal_id: number) => Promise<AnimePicturesType>;

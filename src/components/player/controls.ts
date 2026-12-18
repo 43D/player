@@ -22,10 +22,11 @@ export function mute() {
 export function setQuality(quality: Quality) {
     configure({ stremingQuality: quality });
     const t = getMessages();
-    notify(t.nextTrack + " · " + { AQ: t.audio, MQ: "480p", HQ: "720p" }[quality]);
+    player.changeSource();
+    notify(t.sourceChanged + " · " + { AQ: t.audio, MQ: "480p", HQ: "720p" }[quality]);
 }
 
-export const toggleLoop = () => configure({ loop: !getConfig().loop });
+export const toggleLoop = () => configure({ loop: !getConfig().loop, repeatOne: false });
 
 export function useControls(toggle: (panel: Panel) => void) {
     const navigate = useNavigate();
@@ -35,7 +36,7 @@ export function useControls(toggle: (panel: Panel) => void) {
             if (event.altKey || event.metaKey || event.ctrlKey || event.isComposing || event.defaultPrevented) return;
             const element = event.target;
             if (document.querySelector(".modal.show, dialog[open]")) return;
-            if (element instanceof HTMLElement && (element.isContentEditable || element.closest("input,textarea,select"))) return;
+            if (element instanceof HTMLElement && (element.isContentEditable || element.closest("input,textarea,select,summary,[role=menu]"))) return;
             if (event.key === " " && element instanceof Element && element.closest("button,a")) return;
 
             const { song, time } = player.snapshot();
@@ -58,7 +59,10 @@ export function useControls(toggle: (panel: Panel) => void) {
                 c: () => { if (song?.artists[0]) navigate("/artist/" + song.artists[0].id); },
                 e: () => setQuality("AQ"), r: () => setQuality("MQ"), t: () => setQuality("HQ"),
             };
-            const key = event.key.toLowerCase();
+            const pressed = event.key.toLowerCase();
+            const overrides = getConfig().shortcuts;
+            const key = Object.keys(overrides).find(action => overrides[action] === pressed)
+                ?? (overrides[pressed] ? "" : pressed);
             if (!Object.hasOwn(keys, key)) return;
             event.preventDefault();
             if (!event.repeat || key.startsWith("arrow")) keys[key]();

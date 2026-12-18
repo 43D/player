@@ -1,49 +1,34 @@
-// const cacheName = "1.2";
+// The build injects a content hash and the asset list, including lazy routes.
+const version = "__ASP_VERSION__";
+const cacheName = "asp-shell-" + version;
+const files = /* ASP_ASSETS */ [];
+const scope = self.registration.scope;
+const assetURLs = new Set(files.map(file => new URL(file, scope).href));
 
-// function cache() {
-//     const resources = [
-//         "/player/",
-//         "/player/index.html",
-//         "/player/public/css/css.css",
-//         "https://cdn.jsdelivr.net/npm/bootstrap@5.2.0/dist/css/bootstrap.min.css",
-//         "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.9.1/font/bootstrap-icons.css",
-//         "https://code.jquery.com/jquery-3.6.1.js",
-//         "https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js",
-//         "/player/public/script/jquery-ui.min.js",
-//         "/player/public/script/jquery.ui.touch-punch.js",
-//         "/player/public/script/app.js",
-//         "/player/public/img/box-arrow-down.png",
-//         "/player/public/img/cover.jpg",
-//         "/player/public/img/icons-192.png",
-//         "/player/public/img/icons-512.png",
-//         "/player/public/script/defaultConfigs.js",
-//         "/player/public/script/fileReader.js",
-//         "/player/public/script/jsonManipulator.js",
-//         "/player/public/script/localStorageObject.js",
-//         "/player/public/script/theme.js",
-//         "/player/public/script/webService.js",
-//         "/player/public/script/display.js",
-//         "/player/public/script/events.js",
-//         "/player/public/script/mediaManager.js",
-//         "/player/public/script/musicManager.js",
-//         "/player/public/script/player.js",
-//         "/player/public/script/playlistManager.js",
-//         "/player/public/script/search.js",
-//     ];
+self.addEventListener("install", event => {
+    if (files.length) event.waitUntil(caches.open(cacheName).then(cache => cache.addAll([...assetURLs])));
+});
 
-//     self.addEventListener('install', (event) => {
-//         event.waitUntil(
-//             caches.open(cacheName)
-//                 .then(cache => (cache.addAll(resources))),
-//         );
-//     });
+self.addEventListener("activate", event => {
+    event.waitUntil((async () => {
+        const names = await caches.keys();
+        await Promise.all(names.filter(name => name.startsWith("asp-shell-") && name !== cacheName)
+            .map(name => caches.delete(name)));
+        await self.clients.claim();
+    })());
+});
 
-//     self.addEventListener('fetch', (event) => {
-//         event.respondWith(
-//             caches.match(event.request)
-//                 .then(cacheResponse => (cacheResponse || fetch(event.request))),
-//         )
-//     });
-// }
+self.addEventListener("message", event => {
+    if (event.data === "activate") event.waitUntil(self.skipWaiting());
+});
 
-// cache();
+self.addEventListener("fetch", event => {
+    const request = event.request;
+    if (request.method !== "GET" || !request.url.startsWith(scope)) return;
+    const url = new URL(request.url);
+    const home = new URL("index.html", scope).href;
+    const target = request.mode === "navigate" && [scope, home].includes(url.origin + url.pathname)
+        ? home : url.href;
+    if (!assetURLs.has(target)) return;
+    event.respondWith(caches.open(cacheName).then(async cache => (await cache.match(target)) || fetch(request)));
+});

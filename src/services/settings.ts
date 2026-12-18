@@ -2,9 +2,9 @@ export type Quality = "AQ" | "MQ" | "HQ";
 export type Server = "ANW" | "ANE" | "EU1";
 
 export const accents = ["Green", "Blue", "Violet", "Rose", "Amber", "Teal"] as const;
-const songGroups = ["All", "Song Name", "Anime Name", "Artist Name"] as const;
+const songGroups = ["All", "Song Name", "Anime Name", "Artist Name", "Composer", "Arranger"] as const;
 export const filters = {
-    anime: ["All", "Song Name", "Type", "Artist Name"],
+    anime: ["All", "Song Name", "Type", "Artist Name", "Composer", "Arranger"],
     artist: songGroups,
     role: ["All", "Artist", "Composer", "Arranger"],
     playlist: songGroups,
@@ -40,7 +40,31 @@ export function detectLanguage(preferred: readonly string[]): Language {
     return "en";
 }
 
+export const sections = ["discovery", "myPlaylists", "recap"] as const;
+export type Section = typeof sections[number];
+export const shortcutDefaults = [" ", "m", "arrowup", "arrowdown", "arrowleft", "arrowright", ",", ".", "v", "p", "f", "q", "l", "s", "z", "x", "c", "e", "r", "t"] as const;
+
+function shortcuts(saved: unknown) {
+    const result: Record<string, string> = {};
+    if (saved && typeof saved === "object") {
+        for (const [key, value] of Object.entries(saved)) {
+            if (shortcutDefaults.some(k => k === key) && typeof value === "string" &&
+                /^[a-z0-9]$/.test(value) && !shortcutDefaults.some(k => k === value) && !Object.values(result).includes(value)) {
+                result[key] = value;
+            }
+        }
+    }
+    return result;
+}
+
 export interface ConfigData {
+    homeOrder: Section[];
+    hiddenSections: Section[];
+    discoveryCount: number;
+    japaneseTitles: boolean;
+    automaticLanguage: boolean;
+    shortcuts: Record<string, string>;
+    searches: string[];
     language: Language;
     accent: (typeof accents)[number];
     filters: Filters;
@@ -49,6 +73,8 @@ export interface ConfigData {
     stremingQuality: Quality;
     server: Server;
     loop: boolean;
+    repeatOne: boolean;
+    position: number;
     muted: boolean;
     autoplay: boolean;
     lastPlayedSongId: number | null;
@@ -78,8 +104,16 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
         typeof old.volume === "number" ? old.volume * 100 : 50;
     const server = String(old.server);
     const quality = String(old.streaming);
+    const order: Section[] = Array.isArray(now.homeOrder) ? now.homeOrder.filter(key => sections.some(k => k === key)) : [];
     return {
-        language: languages.find(language => language === now.language) ?? detectLanguage(preferred),
+        homeOrder: [...new Set([...order, ...sections])],
+        hiddenSections: sections.filter(key => Array.isArray(now.hiddenSections) && now.hiddenSections.includes(key)),
+        discoveryCount: Number.isInteger(now.discoveryCount) ? Math.min(50, Math.max(1, Number(now.discoveryCount))) : 7,
+        japaneseTitles: now.japaneseTitles === true,
+        automaticLanguage: now.automaticLanguage === true,
+        shortcuts: shortcuts(now.shortcuts),
+        searches: Array.isArray(now.searches) ? now.searches.filter(s => typeof s === "string").slice(0, 10) : [],
+        language: now.automaticLanguage && preferred.length ? detectLanguage(preferred) : languages.find(language => language === now.language) ?? detectLanguage(preferred),
         accent: accents.find(color => color === now.accent) ?? "Green",
         filters: readFilters(now.filters),
         theme: theme === "light" || theme === "system" ? theme : "dark",
@@ -88,6 +122,8 @@ export function readConfig(raw: string | null, legacy: string | null, preferred:
             ? now.server : Object.hasOwn(servers, server) ? servers[server] : "ANE",
         stremingQuality: now.stremingQuality === "MQ" || now.stremingQuality === "HQ" || now.stremingQuality === "AQ"
             ? now.stremingQuality : Object.hasOwn(qualities, quality) ? qualities[quality] : "AQ",
+        repeatOne: now.repeatOne === true,
+        position: typeof now.position === "number" && Number.isFinite(now.position) ? Math.max(0, now.position) : 0,
         loop: (now.loop ?? old.loop) === true,
         muted: now.muted === true,
         autoplay: now.autoplay === true,

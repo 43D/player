@@ -1,3 +1,4 @@
+import ConnectionStatus from "../components/ConnectionStatus";
 import { useMessages } from "../services/preferences";
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
@@ -11,13 +12,14 @@ import { notify } from "../services/feedback";
 import TopBarTemplate from "./TopBarTemplate";
 
 function Notices() {
+    const t = useMessages();
     const [message, setMessage] = useState("");
     useEffect(() => {
         let timer: number;
         const show = (event: Event) => {
             setMessage((event as CustomEvent<string>).detail);
             window.clearTimeout(timer);
-            timer = window.setTimeout(() => setMessage(""), 3000);
+            timer = window.setTimeout(() => setMessage(""), 5000);
         };
         window.addEventListener("playerNotice", show);
         return () => {
@@ -25,12 +27,17 @@ function Notices() {
             window.clearTimeout(timer);
         };
     }, []);
-    return <div role="status" className="player-notice">{message}</div>;
+    return <div role="status" aria-live="polite" className="player-notice">{message && <>
+        <span>{message}</span>
+        <button className="btn btn-sm ms-2 p-1" style={{ color: "inherit" }} aria-label={t.close}
+            onClick={() => setMessage("")}><i aria-hidden="true" className="bi bi-x-lg" /></button>
+    </>}</div>;
 }
 
 export default function MainTemplate({ children }: { children: ReactNode }) {
     const t = useMessages();
-    const { key } = useLocation();
+    const location = useLocation();
+    const key = location.key + location.pathname + location.search;
     const hasVideo = useSyncExternalStore(player.subscribe, () => {
         const { loading, source } = player.snapshot();
         return source ? source.video : loading;
@@ -49,8 +56,11 @@ export default function MainTemplate({ children }: { children: ReactNode }) {
     useEffect(() => { window.scrollTo(0, 0); }, [key, panel]);
 
     return <>
+        {!panel && <button className="visually-hidden-focusable btn btn-accent" onClick={() =>
+            document.getElementById("main-content")?.focus()}>{t.skipMain}</button>}
         <TopBarTemplate />
-        <main className="container-fluid" hidden={!!panel}>{children}</main>
+        <ConnectionStatus />
+        <main id="main-content" tabIndex={-1} className="container-fluid" hidden={!!panel}>{children}</main>
         <Player visible={panel === "video"} />
         {panel === "queue" && <QueueList close={() => toggle(null)} />}
         <PlayerController panel={panel} toggle={toggle} />

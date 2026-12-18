@@ -1,5 +1,5 @@
 import { useMessages } from "../../services/preferences";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { player } from "../../services/player";
 import { recapRange, topTen } from "../../services/recap";
@@ -8,7 +8,16 @@ import RequestStatus from "../RequestStatus";
 
 export default function FeedRecap() {
     const t = useMessages();
-    const [year] = useState(() => new Date().getFullYear());
+    const [year, setYear] = useState(() => new Date().getFullYear());
+    useEffect(() => {
+        const update = () => setYear(new Date().getFullYear());
+        const timer = window.setInterval(update, 60_000);
+        document.addEventListener("visibilitychange", update);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener("visibilitychange", update);
+        };
+    }, []);
     const query = useRecap(recapRange("Year", year));
     const rows = topTen(query.data?.rows ?? [], t.locale);
 

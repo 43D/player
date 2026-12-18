@@ -1,5 +1,12 @@
+import Windowed from "../Windowed";
+import BatchTools from "./BatchTools";
+import { useState } from "react";
+import { matches, type Criteria } from "../../services/filters";
+import SongFilters from "./SongFilters";
+import CreatePlaylistButton from "../playlist/CreatePlaylistButton";
+import { player } from "../../services/player";
 import { songTypeText, type Messages } from "../../i18n";
-import { usePageFilter, useMessages } from "../../services/preferences";
+import { usePageFilter, useMessages, useConfig } from "../../services/preferences";
 import { filters, type Filters } from "../../services/settings";
 import { Link } from "react-router-dom";
 import SongCardList, { type SongListProps } from "./SongCardList";
@@ -9,17 +16,23 @@ type Page = "anime" | "season" | "search" | "artist" | "playlist";
 type Group = Filters[Page];
 type Bucket = { label: string; url?: string; songs: JsonSong[] };
 
-function grouped(songs: JsonSong[], by: Group, t: Messages) {
+function grouped(songs: JsonSong[], by: Group, t: Messages, japanese: boolean) {
     const groups = new Map<string, Bucket>();
     for (const song of songs) {
         let label = "";
         let url: string | undefined;
         if (by === "Anime Name") {
-            label = song.animeENName || song.animeJPName;
+            label = (japanese && song.animeJPName) || song.animeENName || song.animeJPName;
             url = "/anime/" + song.annId;
         } else if (by === "Artist Name") {
             label = song.songArtist;
             if (song.artists[0]) url = "/artist/" + song.artists[0].id;
+        } else if (by === "Composer" || by === "Arranger") {
+            const people = by === "Composer" ? song.composers : song.arrangers;
+            const credit = by === "Composer" ? song.songComposer : song.songArranger;
+            label = credit?.trim() || people.map(p => p.names[0]).filter(Boolean).join(", ")
+                || (by === "Composer" ? t.unknownComposer : t.unknownArranger);
+            if (people.length === 1) url = "/artist/" + people[0].id;
         } else if (by === "Type") {
             const type = song.songType?.split(" ")[0];
             label = type ? songTypeText(type, t) : t.other;
@@ -33,21 +46,62 @@ function grouped(songs: JsonSong[], by: Group, t: Messages) {
     return [...groups.entries()].sort(([, a], [, b]) => a.label.localeCompare(b.label, t.locale));
 }
 
-export default function GroupedSongs({ songList, remove, context }: SongListProps & { context: Page }) {
+function TrackActions({ songs, title }: { songs: JsonSong[]; title: string }) {
     const t = useMessages();
+    const ids = songs.map(song => song.annSongId);
+    return <div className="d-flex gap-2 flex-wrap">
+        <button className="btn btn-sm btn-outline-secondary" onClick={() => player.playCollection(ids)}>
+            <i aria-hidden="true" className="bi bi-play-fill me-1" />{t.playAll}
+        </button>
+        <CreatePlaylistButton source={{ title, ids }} />
+    </div>;
+}
+
+export default function GroupedSongs({ songList, remove, context, move, title, playlistId }: SongListProps & { context: Page; playlistId?: number; title?: string }) {
+    const t = useMessages();
+    const { japaneseTitles } = useConfig();
     const [group, setGroup] = usePageFilter(context);
+    const [reverse, setReverse] = useState(false);
+    const [criteria, update] = useState<Criteria>({});
+    const [selected, change] = useState<Set<number>>();
+    const selection = selected && { ids: selected, toggle(id: number) {
+        const ids = new Set(selected);
+        if (!ids.delete(id)) ids.add(id);
+        change(ids);
+    } };
+    const filtered = songList.filter(song => matches(song, criteria));
     if (!songList.length) return <p className="text-body-secondary py-3">{t.noSongs}</p>;
+    const groups = grouped(filtered, group, t, japaneseTitles);
+    if (group !== "All") {
+        const { compare } = new Intl.Collator(t.locale, { numeric: true, sensitivity: "base" });
+        for (const [, bucket] of groups) bucket.songs.sort((a, b) => compare(a.songName, b.songName));
+    }
+    if (reverse) {
+        groups.reverse();
+        for (const [, bucket] of groups) bucket.songs.reverse();
+    }
     return <>
+        <SongFilters songs={songList} criteria={criteria} update={update} total={filtered.length} search={context === "search"} />
+        {!filtered.length && <p>{t.noSongs}</p>}
+        {title && filtered.length > 0 && <div className="mb-2"><TrackActions songs={groups.flatMap(([, bucket]) => bucket.songs)} title={title} /></div>}
+        <BatchTools selected={selected} change={change} current={playlistId}
+            ids={groups.flatMap(([, bucket]) => bucket.songs.map(song => song.annSongId))} />
         <div className="filter-row mb-3" aria-label={t.groupBy} role="group">
             <span>{t.groupBy}</span>
             {filters[context].map(label => <button key={label} className="filter-chip"
-                aria-pressed={group === label} onClick={() => setGroup(label)}>{t[label]}</button>)}
+                aria-pressed={group === label} onClick={() => { setGroup(label); setReverse(false); }}>{t[label]}</button>)}
+            <button className="btn btn-sm btn-outline-secondary" aria-label={t.reverse} aria-pressed={reverse}
+                onClick={() => setReverse(!reverse)}><i aria-hidden="true" className={reverse ? "bi bi-sort-alpha-up" : "bi bi-sort-alpha-down"} /></button>
         </div>
-        {grouped(songList, group, t).map(([key, bucket]) => <div key={key} className="mb-3">
-            {bucket.label && <h3 className="h6">{bucket.url
+        {move && (group !== "All" || reverse) && <p className="small">{t.orderHint}</p>}
+        <Windowed count={groups.length} height={120}>{(start, end) => groups.slice(start, end).map(([key, bucket]) => <div key={key} className="mb-3">
+            {bucket.label && <div className="d-flex flex-wrap align-items-center gap-2 justify-content-between mb-2">
+                <h3 className="h6 m-0">{bucket.url
                 ? <Link to={bucket.url} className="link-body-emphasis">{bucket.label}</Link>
-                : bucket.label}</h3>}
-            <SongCardList songList={bucket.songs} remove={remove} />
-        </div>)}
+                : bucket.label}</h3>
+                <TrackActions songs={bucket.songs} title={bucket.label} />
+            </div>}
+            <SongCardList selection={selection} move={group === "All" && !reverse ? move : undefined} songList={bucket.songs} remove={remove} />
+        </div>)}</Windowed>
     </>;
 }

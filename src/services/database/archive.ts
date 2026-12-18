@@ -1,0 +1,93 @@
+import { getMessages } from "../../i18n";
+import { configure, getConfig } from "../preferences";
+import { readConfig } from "../settings";
+import { coverUrl, readSong, playlistMetadata } from "./backup";
+import type { ListenedType, PlaylistType } from "./DexieDB";
+import { addLibrary } from "./transfer";
+import { db } from "./useDexieDB";
+
+function invalid(): never { throw new Error(getMessages().invalidBackup); }
+
+function id(value: unknown): number {
+    return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : invalid();
+}
+
+function ids(value: unknown) {
+    if (!Array.isArray(value)) return invalid();
+    return [...new Set(value.map(id))];
+}
+
+function historyRows(rows: ListenedType[]) {
+    if (!Array.isArray(rows)) return invalid();
+    return rows.map(row => {
+        if (typeof row?.date !== "string" || !Number.isFinite(Date.parse(row.date))) return invalid();
+        if (row.seconds != null && (!Number.isFinite(row.seconds) || row.seconds < 0)) return invalid();
+        return { id_rel: id(row.id_rel), seconds: row.seconds, date: new Date(row.date).toISOString() };
+    });
+}
+
+export function parseArchive(text: string) {
+    const data = JSON.parse(text);
+    if (data?.format !== "ASP-1" || typeof data.full !== "boolean" ||
+        !Array.isArray(data.songs) || !Array.isArray(data.playlists)) return invalid();
+    const songs = (data.songs as unknown[]).map(s => readSong(s, true));
+    const playlists = (data.playlists as PlaylistType[]).map(p => {
+        if (typeof p?.title !== "string" || !p.title.trim() || typeof p.thumbnail !== "string") return invalid();
+        return { ...playlistMetadata(p), favorites: p.favorites === true, id: id(p.id), title: p.title.trim(), thumbnail: coverUrl(p.thumbnail), songsCollections: ids(p.songsCollections) };
+    });
+    if (new Set(playlists.map(p => p.id)).size !== playlists.length ||
+        new Set(songs.map(s => s.annSongId)).size !== songs.length) return invalid();
+    if (data.full && (!data.config || typeof data.config !== "object" || Array.isArray(data.config))) return invalid();
+    const settings = data.full ? readConfig(JSON.stringify(data.config), null) : null;
+    return { songs, playlists, settings, queue: settings ? ids(data.queue) : [],
+        listened: settings ? historyRows(data.listened) : [],
+        listenedPlaylist: settings ? historyRows(data.listenedPlaylist) : [] };
+}
+
+export async function exportArchive(full: boolean) {
+    const text = await db.transaction("r", db.tables, async () => {
+        const playlists = await db.playlists.toArray();
+        const songs = full ? await db.songs.toArray() :
+            await db.songs.where("annSongId").anyOf(playlists.flatMap(p => p.songsCollections)).toArray();
+        const extra = full ? {
+            config: getConfig(), queue: (await db.queue.get(1))?.songsCollections ?? [],
+            listened: await db.listened.toArray(), listenedPlaylist: await db.listenedPlaylist.toArray(),
+        } : {};
+        return JSON.stringify({ format: "ASP-1", full, playlists, songs, ...extra });
+    });
+    parseArchive(text);
+    const link = document.createElement("a");
+    link.download = full ? "player.asp.json" : "playlists.asp.json";
+    link.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function mergeEvents(table: typeof db.listened, rows: ListenedType[]) {
+    const key = (row: ListenedType) => row.id_rel + "/" + row.date;
+    const seen = new Set((await table.toArray()).map(key));
+    await table.bulkAdd(rows.filter(row => !seen.has(key(row))));
+}
+
+export async function restoreArchive(text: string) {
+    const archive = parseArchive(text);
+    if (!confirm(getMessages().confirmRestore)) return;
+    const result = await db.transaction("rw", db.tables, async () => {
+        const result = await addLibrary(archive.songs, archive.playlists);
+        if (archive.settings) {
+            await db.queue.put({ id: 1, songsCollections: archive.queue });
+            await mergeEvents(db.listened, archive.listened);
+            const mapped = archive.listenedPlaylist.flatMap(row => {
+                const mappedId = result.ids.get(row.id_rel);
+                return mappedId ? [{ ...row, id_rel: mappedId }] : [];
+            });
+            await mergeEvents(db.listenedPlaylist, mapped);
+        }
+        return result;
+    });
+    if (archive.settings) {
+        configure(archive.settings);
+        location.reload();
+    }
+    return result;
+}

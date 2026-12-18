@@ -1,7 +1,9 @@
 import { RequestError } from "../RequestError";
 import type { iAniSongApi, JsonSong, SeasonType } from "./iAniSongApi";
 
-export const AniSongApi = (): iAniSongApi => {
+const cache = new Map<string, { songs: JsonSong[]; expires: number }>();
+
+export const AniSongApi = (signal?: AbortSignal): iAniSongApi => {
     const getHost = () => {
         if (window.location.hostname.includes("discordsays.com"))
             return 'https://' + window.location.hostname + "/anisong";
@@ -9,11 +11,16 @@ export const AniSongApi = (): iAniSongApi => {
     };
 
     const post = async (path: string, payload: object): Promise<JsonSong[]> => {
+        const body = JSON.stringify(payload);
+        const cacheable = path === "/search_request" || path === "/season_request";
+        const key = path + body;
+        const hit = cache.get(key);
+        if (hit && hit.expires > Date.now()) return hit.songs;
         const response = await fetch(getHost() + path, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-            signal: AbortSignal.timeout(20000),
+            body,
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : AbortSignal.timeout(20000),
         });
         if (!response.ok) throw new RequestError("databaseDown");
         const songs: JsonSong[] = await response.json();
@@ -28,6 +35,12 @@ export const AniSongApi = (): iAniSongApi => {
             song.songArtist ??= "";
             song.animeENName ??= "";
             song.animeJPName ??= "";
+        }
+        signal?.throwIfAborted();
+        if (cacheable && songs.length <= 3000) {
+            cache.delete(key);
+            if (cache.size >= 16) cache.delete(cache.keys().next().value!);
+            cache.set(key, { songs, expires: Date.now() + 300_000 });
         }
         return songs;
     };

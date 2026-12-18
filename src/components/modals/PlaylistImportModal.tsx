@@ -1,3 +1,4 @@
+import { explain } from "../../services/database/storageErrors";
 import { useMessages } from "../../services/preferences";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -41,7 +42,7 @@ export default function PlaylistImportModal({ playlists, close }: { playlists: P
             close();
             navigate("/playlist/" + id);
         } catch (err) {
-            setError(err instanceof Error ? err.message : t.importError);
+            setError(explain(err, t.importError));
             setBusy(false);
         }
     }

@@ -4,10 +4,12 @@ import FeedRecap from "./home/FeedRecap";
 import FeedPlaylist from "./home/FeedPlaylist";
 
 export default function MainIndex() {
-    const { disableDiscovery } = useConfig();
+    const { disableDiscovery, homeOrder, hiddenSections } = useConfig();
     return <div className="py-3">
-        {!disableDiscovery && <FeedDiscovery />}
-        <FeedPlaylist />
-        <FeedRecap />
+        {homeOrder.map(key => {
+            if (key === "discovery") return !disableDiscovery && <FeedDiscovery key={key} />;
+            if (hiddenSections.includes(key)) return null;
+            return key === "myPlaylists" ? <FeedPlaylist key={key} /> : <FeedRecap key={key} />;
+        })}
     </div>;
 }

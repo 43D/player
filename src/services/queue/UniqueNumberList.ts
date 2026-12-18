@@ -1,3 +1,12 @@
+export function reorder(items: readonly number[], id: number, target: number) {
+    const from = items.indexOf(id);
+    const to = items.indexOf(target);
+    if (from < 0 || to < 0 || from === to) return items.slice();
+    const result = items.toSpliced(from, 1);
+    result.splice(to, 0, id);
+    return result;
+}
+
 export default class UniqueNumberList {
     private items: number[] = [];
     current: number | undefined;
@@ -31,6 +40,10 @@ export default class UniqueNumberList {
         if (!loop && !this.items[index]) return false;
         this.current = this.items[(index + this.items.length) % this.items.length];
         return true;
+    }
+
+    move(id: number, target: number) {
+        this.items = reorder(this.items, id, target);
     }
 
     shuffle() {

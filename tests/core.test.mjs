@@ -1,10 +1,13 @@
+import { matchAnime } from "../src/services/infra/Jikan/match.ts";
+import { storageKey } from "../src/services/database/storageErrors.ts";
+import { matches } from "../src/services/filters.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { catalog, getMessages, seasonText, setLanguage, songTypeText } from "../src/i18n/index.ts";
-import { coverUrl, importPlan, parseBackup } from "../src/services/database/backup.ts";
+import { coverUrl, importPlan, serializeBackup, parseBackup } from "../src/services/database/backup.ts";
 import { fileName, mediaSources, secondToTimer } from "../src/services/mediaSources.ts";
 import UniqueNumberList from "../src/services/queue/UniqueNumberList.ts";
-import { countPlays, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
+import { countPlays, entityRanking, formatTime, localDay, recapGroups, recapRange, recapRows, sortRecap, topTen } from "../src/services/recap.ts";
 import { filters, languages, readConfig } from "../src/services/settings.ts";
 
 test("migrate the three legacy servers and qualities, preserving zero volume", () => {
@@ -297,4 +300,65 @@ test("recap separates anime with identical names by ID and preserves a single li
     assert.deepEqual(groups.map(group => group.url), ["/anime/5", "/anime/8"]);
     assert.deepEqual(groups.map(group => group.rows.length), [1, 2]);
     assert.equal(recapGroups(rows, "Song name").length, 1);
+});
+
+test("playlist exports can be read back in order and reject incompatible media before download", () => {
+    const saved = { ...playlist, songsCollections: [26, 25], thumbnail: "" };
+    const restored = parseBackup(serializeBackup(saved, tracks));
+    assert.deepEqual(restored.songs.map(song => song.annSongId), [26, 25]);
+    assert.throws(() => serializeBackup(saved, [{ ...track, audio: null }, tracks[1]]), /Tank!/);
+    assert.throws(() => serializeBackup(saved, [track]));
+});
+
+test("manual moves preserve the selected track in either direction", () => {
+    const list = new UniqueNumberList();
+    list.restore([3, 5, 9], 5);
+    list.move(5, 9);
+    assert.deepEqual(list.list, [3, 9, 5]);
+    list.move(5, 3);
+    assert.deepEqual(list.list, [5, 3, 9]);
+    assert.equal(list.current, 5);
+});
+
+test("combined search filters use credits, alternative titles, season, format and song type", () => {
+    const song = { songName: "Day", animeJPName: "Mirai", songType: "Opening 2", animeVintage: "Fall 2024",
+        animeType: "TV", artists: [], songArtist: "Yui", composers: [{ names: ["André"] }] };
+    const criteria = { Anime: "mir", Artist: "yui", Composer: "andre", "Song name": "day", season: "Fall",
+        Year: "2024", songKind: "Opening", animeFormat: "TV" };
+    assert.ok(matches(song, criteria));
+    for (const key of Object.keys(criteria)) assert.equal(matches(song, { ...criteria, [key]: "other" }), false);
+});
+
+test("recorded time and older estimates are kept separate even for zero seconds", () => {
+    const totals = countPlays([undefined, 3.25, 0].map(seconds => ({ id_rel: 25, seconds, date: "2026-01-02" })));
+    const [row] = recapRows([{ ...track, songLength: 90 }], totals);
+    assert.equal(row.seconds, 93.25);
+    assert.equal(row.estimated, 1);
+    assert.equal(row.count, 3);
+});
+
+test("Jikan fallback requires a unique title or synonym and matching year", () => {
+    const anime = { malId: 1, title: "Original", synonyms: ["Alt"], startDate: "2024-03-12" };
+    assert.equal(matchAnime([anime], ["ALT"], "2024"), 1);
+    assert.equal(matchAnime([anime], ["Original"], "2023"), undefined);
+    assert.equal(matchAnime([anime, { ...anime, malId: 2 }], ["Original"], "2024"), undefined);
+});
+
+test("storage guidance distinguishes quota and access errors", () => {
+    assert.equal(storageKey(new DOMException("full", "QuotaExceededError")), "storageFull");
+    assert.equal(storageKey(new DOMException("blocked", "SecurityError")), "storageBlocked");
+});
+
+test("recap weeks start on Monday, including across calendar years", () => {
+    const week = recapRange("Week", 0, "2026-01-01");
+    assert.equal(localDay(new Date(week.start)), "2025-12-29");
+    assert.equal(localDay(new Date(week.until)), "2026-01-05");
+    assert.equal(localDay(new Date(recapRange("Month", 0, "2024-02").until)), "2024-03-01");
+    assert.ok(recapRange("Lifetime", 0));
+});
+
+test("artist rankings credit each collaborator once per song", () => {
+    const songs = tracks.map((s, index) => ({ ...s, artists: [{ id: 1, names: ["A"] }, { id: 2-index, names: [index ? "A" : "B"] }] }));
+    const events = [25, 26, 26].map(id_rel => ({ id_rel, date: "2025-01-01" }));
+    assert.deepEqual(entityRanking(recapRows(songs, countPlays(events)), "Artist"), [{ name: "A", count: 3 }, { name: "B", count: 1 }]);
 });

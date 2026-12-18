@@ -9,6 +9,7 @@ export type ImportMode = "create" | "merge" | "replace";
 export function coverUrl(input: string) {
     const value = input.trim();
     if (!value) return "";
+    if (value.length <= 1_400_000 && /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(value)) return value;
     if (!URL.canParse(value) || new URL(value).protocol !== "https:") {
         throw new Error(getMessages().invalidCover);
     }
@@ -35,7 +36,7 @@ function positiveId(value: unknown) {
     return typeof value === "number" && Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
-function readSong(input: unknown): JsonSong {
+export function readSong(input: unknown, allowUnavailable = false): JsonSong {
     if (!record(input)) throw new Error(getMessages().invalidSong);
     const annSongId = positiveId(input.annSongId);
     const annId = positiveId(input.annId);
@@ -46,7 +47,7 @@ function readSong(input: unknown): JsonSong {
     const audio = fileName(input.audio) ?? null;
     const HQ = fileName(input.HQ) ?? null;
     const MQ = fileName(input.MQ) ?? null;
-    if (!audio && !HQ && !MQ) throw new Error(getMessages().missingMedia + " " + input.songName);
+    if (!allowUnavailable && !audio && !HQ && !MQ) throw new Error(getMessages().missingMedia + " " + input.songName);
     const field = (name: string) => typeof input[name] === "string" ? input[name] : "";
     return {
         annSongId, annId, audio, HQ, MQ,
@@ -67,21 +68,38 @@ function readSong(input: unknown): JsonSong {
     };
 }
 
+export function playlistMetadata(list: Partial<PlaylistType>) {
+    const meta: Partial<PlaylistType> = {};
+    if (typeof list.description === "string") meta.description = list.description;
+    for (const field of ["createdAt", "updatedAt"] as const) {
+        const time = list[field];
+        if (typeof time === "string" && Number.isFinite(Date.parse(time))) meta[field] = new Date(time).toISOString();
+    }
+    return meta;
+}
+
 export function parseBackup(text: string): Backup {
     const data: unknown = JSON.parse(text.replace(/^\uFEFF/, ""));
     if (!record(data) || !record(data.playlist) || !Array.isArray(data.songs)) throw new Error(getMessages().invalidBackup);
     const { title, thumbnail, songsCollections } = data.playlist;
     if (typeof title !== "string" || !title.trim()) throw new Error(getMessages().missingTitle);
-    const songs = new Map(data.songs.map(readSong).map(song => [song.annSongId, song]));
+    const songs = new Map(data.songs.map(song => readSong(song)).map(song => [song.annSongId, song]));
     const ids = songsCollections === undefined ? [...songs.keys()] : songsCollections;
     if (!Array.isArray(ids) || ids.some(id => !positiveId(id) || !songs.has(id)) || new Set(ids).size !== songs.size) {
         throw new Error(getMessages().mismatch);
     }
     const order: number[] = [...new Set<number>(ids)];
     return {
-        playlist: { title: title.trim(), thumbnail: typeof thumbnail === "string" ? coverUrl(thumbnail) : "", songsCollections: order },
+        playlist: { ...playlistMetadata(data.playlist), title: title.trim(), thumbnail: typeof thumbnail === "string" ? coverUrl(thumbnail) : "", songsCollections: order },
         songs: order.map(id => songs.get(id)!),
     };
+}
+
+export function serializeBackup(playlist: PlaylistType, songs: JsonSong[]) {
+    const text = JSON.stringify({ playlist, songs });
+    // Validate the exact file that the user will restore before starting a download.
+    parseBackup(text);
+    return text;
 }
 
 export const titleKey = (title: string) => title.trim().toLowerCase();
@@ -91,7 +109,7 @@ export function importPlan(backup: PlaylistType, existing: PlaylistType[], mode:
     if (mode === "create") {
         let title = backup.title;
         for (let i = 2; titles.has(titleKey(title)); i++) title = backup.title + " (" + i + ")";
-        return { title, thumbnail: backup.thumbnail, songsCollections: backup.songsCollections };
+        return { ...playlistMetadata(backup), title, thumbnail: backup.thumbnail, songsCollections: backup.songsCollections };
     }
     const target = existing.find(item => item.id === targetId && titleKey(item.title) === titleKey(backup.title));
     if (!target) throw new Error(getMessages().changed);
